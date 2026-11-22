@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
 import { Icon, type IconName } from './icon';
@@ -45,6 +45,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   label: {
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
 });

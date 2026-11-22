@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
 import { Icon, type IconName } from './icon';
@@ -79,6 +79,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignSelf: 'stretch',
     color: colors.text,
-    fontSize: 17,
+    fontFamily: fonts.body,
+    fontSize: 16,
   },
 });

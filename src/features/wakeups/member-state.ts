@@ -1,4 +1,5 @@
 import { NEEDS_CALL_AFTER_MINUTES, RE_RING_OFFSETS_MINUTES } from '@/features/alarm/constants';
+import { awakeMethodLabel } from '@/features/missions/missions';
 import { formatTime, minutesBetween } from '@/lib/format';
 
 import type { MemberStatus } from './api';
@@ -26,7 +27,9 @@ export function getMemberState(member: MemberStatus, ringAt: Date, now: Date): M
   if (member.awake_at) {
     return {
       isDone: true,
-      detail: `Awake · ${formatTime(new Date(member.awake_at))}`,
+      detail: [`Awake · ${formatTime(new Date(member.awake_at))}`, awakeMethodLabel(member.awake_method)]
+        .filter(Boolean)
+        .join(' · '),
       tone: 'success',
       needsCall: false,
     };

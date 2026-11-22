@@ -4,31 +4,50 @@ import type { TextStyle, ViewStyle } from 'react-native';
 // dark room, and one theme keeps every screen consistent with it.
 
 export const colors = {
-  background: '#0A0E1A',
-  ringBackground: '#05070F',
-  surface: '#121829',
-  surfaceRaised: '#1A2238',
-  surfacePressed: '#222B45',
-  border: 'rgba(255, 255, 255, 0.08)',
-  borderStrong: 'rgba(255, 255, 255, 0.14)',
-  text: '#F5F3EE',
-  textMuted: '#9AA3B8',
-  textSubtle: '#6B7489',
-  accent: '#FFB224',
-  accentStrong: '#FF8A3D',
-  accentSoft: 'rgba(255, 178, 36, 0.14)',
+  background: '#070B16',
+  ringBackground: '#05080F',
+  surface: '#141B2E',
+  surfaceRaised: '#1C2438',
+  surfacePressed: '#222B44',
+  /** Large panels: camera, waveform, hero areas. */
+  panel: '#10172A',
+  /** Small icon tiles inside cards. */
+  tile: '#0E1424',
+  border: '#222B44',
+  borderStrong: '#2E3854',
+  text: '#F4F1EA',
+  textMuted: '#A3ABBD',
+  textSubtle: '#7E879C',
+  accent: '#F5A524',
+  accentStrong: '#FFC75F',
+  accentSoft: '#1F1A0E',
+  accentBorder: '#4A3A14',
   onAccent: '#1A1206',
-  success: '#4ADE9B',
-  successSoft: 'rgba(74, 222, 155, 0.14)',
-  danger: '#FF7A6B',
-  dangerSoft: 'rgba(255, 122, 107, 0.14)',
+  success: '#B7E1A1',
+  successSoft: '#22301F',
+  danger: '#FF9B8A',
+  dangerStrong: '#FF6B57',
+  dangerSoft: '#2A1210',
 } as const;
 
-/** Sunrise gradient for primary actions and highlights. */
+/** Flat amber: the design avoids gradient washes. Kept as tokens so existing styles still apply. */
 export const gradients = {
-  sunrise: `linear-gradient(135deg, ${colors.accent} 0%, ${colors.accentStrong} 100%)`,
-  heroGlow: 'radial-gradient(circle at 100% 0%, rgba(255, 138, 61, 0.22) 0%, rgba(255, 138, 61, 0) 70%)',
-  ringGlow: 'radial-gradient(circle at 50% 35%, rgba(255, 138, 61, 0.28) 0%, rgba(5, 7, 15, 0) 65%)',
+  sunrise: `linear-gradient(135deg, ${colors.accent} 0%, ${colors.accent} 100%)`,
+  heroGlow: 'radial-gradient(circle at 100% 0%, rgba(245, 165, 36, 0) 0%, rgba(245, 165, 36, 0) 70%)',
+  ringGlow: 'radial-gradient(circle at 50% 35%, rgba(245, 165, 36, 0.12) 0%, rgba(5, 8, 15, 0) 65%)',
+} as const;
+
+/**
+ * Bricolage Grotesque for times and headings, DM Sans for everything else.
+ * Loaded in the root layout. Each weight is its own font file, so styles set
+ * the family instead of `fontWeight`.
+ */
+export const fonts = {
+  display: 'BricolageGrotesque_700Bold',
+  displaySemiBold: 'BricolageGrotesque_600SemiBold',
+  body: 'DMSans_400Regular',
+  medium: 'DMSans_500Medium',
+  bold: 'DMSans_700Bold',
 } as const;
 
 export const spacing = {
@@ -51,19 +70,19 @@ export const radius = {
 } as const;
 
 export const typography = {
-  display: { fontSize: 76, fontWeight: '200', letterSpacing: -3, fontVariant: ['tabular-nums'] },
-  largeTitle: { fontSize: 34, fontWeight: '800', letterSpacing: -1 },
-  title: { fontSize: 26, fontWeight: '700', letterSpacing: -0.5 },
-  heading: { fontSize: 17, fontWeight: '700', letterSpacing: -0.2 },
-  body: { fontSize: 16, fontWeight: '400', lineHeight: 23 },
-  label: { fontSize: 14, fontWeight: '600' },
-  caption: { fontSize: 13, fontWeight: '400', lineHeight: 18 },
-  overline: { fontSize: 12, fontWeight: '700', letterSpacing: 1.4, textTransform: 'uppercase' },
+  display: { fontFamily: fonts.display, fontSize: 76, lineHeight: 82, fontVariant: ['tabular-nums'] },
+  largeTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 37 },
+  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 31 },
+  heading: { fontFamily: fonts.bold, fontSize: 17 },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
+  label: { fontFamily: fonts.bold, fontSize: 14 },
+  caption: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
+  overline: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase' },
 } satisfies Record<string, TextStyle>;
 
 export const shadows = {
   card: { boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.28)' },
-  glow: { boxShadow: '0px 10px 30px rgba(255, 138, 61, 0.35)' },
+  glow: { boxShadow: '0px 8px 24px rgba(245, 165, 36, 0.3)' },
 } satisfies Record<string, ViewStyle>;
 
 export const MIN_TOUCH_TARGET = 48;

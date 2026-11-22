@@ -1,15 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
 import { Link } from 'expo-router';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { IconCircle } from '@/components/ui/icon-circle';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { colors, MIN_TOUCH_TARGET, radius, spacing } from '@/constants/theme';
+import { colors, fonts, MIN_TOUCH_TARGET, radius, shadows, spacing } from '@/constants/theme';
 import { scheduleTestAlarm } from '@/features/alarm/scheduler';
 import { useAlarmPermission } from '@/features/alarm/use-alarm-permission';
 import { leaveTeam } from '@/features/auth/api';
@@ -19,25 +19,47 @@ import { getErrorMessage } from '@/lib/errors';
 const TEST_ALARM_DELAY_SECONDS = 10;
 
 type HomeHeaderProps = {
-  overline: string;
+  /** Small line above the title, e.g. "Good evening, Aman". */
+  greeting: string;
   title: string;
-  /** Shows this person's avatar next to the title. */
-  avatarName?: string;
+  /** Shown at the right, e.g. the streak chip. */
+  accessory?: ReactNode;
 };
 
-export function HomeHeader({ overline, title, avatarName }: HomeHeaderProps) {
+export function HomeHeader({ greeting, title, accessory }: HomeHeaderProps) {
   return (
     <View style={styles.header}>
-      {avatarName ? <Avatar name={avatarName} size={52} /> : null}
       <View style={styles.headerText}>
-        <AppText variant="overline" tone="accent" numberOfLines={1}>
-          {overline}
+        <AppText variant="label" tone="muted" style={styles.greeting} numberOfLines={1}>
+          {greeting}
         </AppText>
-        <AppText variant={avatarName ? 'title' : 'largeTitle'} accessibilityRole="header" numberOfLines={1}>
+        <AppText variant="largeTitle" accessibilityRole="header" numberOfLines={1}>
           {title}
         </AppText>
       </View>
+      {accessory}
     </View>
+  );
+}
+
+/** "🔥 5 in a row" style chip, with an icon instead of an emoji. */
+export function StreakChip({ streak }: { streak: number }) {
+  return (
+    <View style={styles.streak} accessibilityLabel={`${streak} wake-ups in a row`}>
+      <Icon name="flame" size={16} color={colors.accent} />
+      <AppText variant="label" tone="accent">
+        {streak} in a row
+      </AppText>
+    </View>
+  );
+}
+
+/** Round "+" button floating above the tab bar. */
+export function FloatingAddButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.fab}>
+      <Icon name="plus" size={28} color={colors.onAccent} />
+    </PressableScale>
   );
 }
 
@@ -104,7 +126,8 @@ export function AlarmPermissionBanner() {
   );
 }
 
-export function TestAlarmButton() {
+/** `link`: the small "Test ring now" text button under the alarm list. */
+export function TestAlarmButton({ variant = 'button' }: { variant?: 'button' | 'link' }) {
   const testAlarm = useMutation({
     mutationFn: () => scheduleTestAlarm(TEST_ALARM_DELAY_SECONDS),
     onSuccess: () =>
@@ -117,9 +140,9 @@ export function TestAlarmButton() {
 
   return (
     <Button
-      title="Test my alarm"
-      icon="play"
-      variant="secondary"
+      title={variant === 'link' ? 'Test ring now' : 'Test my alarm'}
+      icon={variant === 'link' ? undefined : 'play'}
+      variant={variant === 'link' ? 'ghost' : 'secondary'}
       loading={testAlarm.isPending}
       onPress={() => testAlarm.mutate()}
     />
@@ -135,7 +158,33 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
-    gap: spacing.xs,
+    gap: spacing.xxs,
+  },
+  greeting: {
+    fontFamily: fonts.body,
+  },
+  streak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + spacing.xxs,
+    height: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSoft,
+  },
+  fab: {
+    position: 'absolute',
+    right: spacing.xl,
+    bottom: spacing.xl,
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 32,
+    backgroundColor: colors.accent,
+    ...shadows.glow,
   },
   leave: {
     minHeight: MIN_TOUCH_TARGET,

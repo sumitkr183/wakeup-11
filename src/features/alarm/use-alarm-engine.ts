@@ -9,6 +9,7 @@ import { logSyncError } from '@/features/wakeups/api';
 import { queryKeys } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 
+import WakeupAlarm from '../../../modules/wakeup-alarm';
 import { parseNotificationData, type AlarmNotificationData } from './constants';
 import { syncAlarms } from './scheduler';
 
@@ -42,12 +43,24 @@ export function useAlarmEngine(teamId: string): void {
       }
     };
 
+    // Android native alarm: open the ring screen if it's ringing right now
+    // (the app was launched or brought back by the alarm's full-screen intent).
+    const showRingingAlarm = () => {
+      const wakeupId = WakeupAlarm?.getRingingWakeupId();
+      if (wakeupId) handle({ type: 'ring', wakeupId });
+    };
+
     refresh();
+    showRingingAlarm();
     registerDeviceForPush().catch((error: unknown) => console.warn('[push] Registration failed', error));
 
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') syncAlarms().catch(logSyncError);
+      if (state !== 'active') return;
+      showRingingAlarm();
+      syncAlarms().catch(logSyncError);
     });
+
+    const nativeRing = WakeupAlarm?.addListener('onRing', ({ wakeupId }) => handle({ type: 'ring', wakeupId }));
 
     const received = Notifications.addNotificationReceivedListener((notification) => {
       handle(parseNotificationData(notification.request.content.data));
@@ -80,6 +93,7 @@ export function useAlarmEngine(teamId: string): void {
 
     return () => {
       appState.remove();
+      nativeRing?.remove();
       received.remove();
       tapped.remove();
       pushToken.remove();

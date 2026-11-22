@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
 
@@ -50,6 +50,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
   },
   countText: {
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
 });

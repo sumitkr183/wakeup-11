@@ -1,45 +1,72 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
-import { Appear } from '@/components/ui/appear';
 import { AppText } from '@/components/ui/app-text';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import type { IconName } from '@/components/ui/icon';
-import { IconCircle } from '@/components/ui/icon-circle';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
-import { Section } from '@/components/ui/section';
-import { colors, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { requestAlarmPermission } from '@/features/alarm/notifications';
 import { syncAlarms } from '@/features/alarm/scheduler';
-import { alarmPermissionQueryKey, useAlarmPermission } from '@/features/alarm/use-alarm-permission';
+import {
+  alarmPermissionQueryKey,
+  useAlarmPermission,
+  useNativeAlarmAccess,
+} from '@/features/alarm/use-alarm-permission';
 import { registerDeviceForPush } from '@/features/devices/device-registration';
 import { TestAlarmButton } from '@/features/home/shared';
+import { useSensorPermission, type SensorPermission } from '@/features/missions/permissions';
+import { hasPhotoSpot } from '@/features/missions/photo-spot';
 import { logSyncError } from '@/features/wakeups/api';
 
-type Tip = { icon: IconName; text: string };
+import WakeupAlarm from '../../../modules/wakeup-alarm';
+import { SpotCameraView } from '../../../modules/wakeup-missions';
 
-const PLATFORM_TIPS: readonly Tip[] =
-  Platform.OS === 'ios'
-    ? [
-        {
-          icon: 'bolt',
-          text: 'In Settings › Notifications › Wakeup 11, turn on Time Sensitive Notifications so alarms break through Focus and Sleep modes.',
-        },
-        { icon: 'battery', text: 'Keep the phone charged overnight, and keep the app signed in.' },
-      ]
-    : [
-        {
-          icon: 'volume',
-          text: 'Alarms play at your alarm volume, not your ringer volume, so they ring on silent. Keep the alarm volume up.',
-        },
-        { icon: 'battery', text: 'If your phone has a battery saver for apps, set Wakeup 11 to "No restrictions".' },
-      ];
+type ItemState = 'on' | 'off' | 'blocked';
 
+type Item = {
+  key: string;
+  name: string;
+  why: string;
+  icon: IconName;
+  state: ItemState;
+  onAllow: () => void;
+};
+
+function sensorState(status: SensorPermission | undefined): ItemState {
+  if (status === 'granted') return 'on';
+  return status === 'blocked' ? 'blocked' : 'off';
+}
+
+function closeSetup() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+/**
+ * "Make sure it actually rings": every switch the alarm needs, then the ones
+ * missions need. Step 2 of 2 right after sign-up (`?setup=1`), and reachable
+ * later from the banner on Alarms.
+ */
 export default function PermissionsScreen() {
+  const { setup } = useLocalSearchParams<{ setup?: string }>();
+  const isSetup = setup === '1';
   const queryClient = useQueryClient();
   const { data: permission } = useAlarmPermission();
+  const { data: nativeAccess } = useNativeAlarmAccess();
+  const camera = useSensorPermission('camera');
+  const microphone = useSensorPermission('microphone');
+  const [spotSaved, setSpotSaved] = useState(hasPhotoSpot);
+
+  // Coming back from the photo spot screen or from Settings.
+  useFocusEffect(
+    useCallback(() => {
+      setSpotSaved(hasPhotoSpot());
+    }, []),
+  );
 
   const request = useMutation({
     mutationFn: requestAlarmPermission,
@@ -51,92 +78,313 @@ export default function PermissionsScreen() {
     },
   });
 
-  const isGranted = permission === 'granted';
-  const isDenied = permission === 'denied';
+  const notificationsState: ItemState =
+    permission === 'granted' ? 'on' : permission === 'denied' ? 'blocked' : 'off';
+
+  const alarmItems: Item[] = [
+    {
+      key: 'notifications',
+      name: 'Notifications',
+      why: 'Backup ping and re-rings',
+      icon: 'bell',
+      state: notificationsState,
+      onAllow: () => request.mutate(),
+    },
+  ];
+  if (nativeAccess) {
+    alarmItems.push(
+      {
+        key: 'exact',
+        name: 'Exact alarms',
+        why: 'Rings on time, even on silent',
+        icon: 'alarm',
+        state: nativeAccess.exactAlarms ? 'on' : 'off',
+        onAllow: () => WakeupAlarm?.openExactAlarmSettings(),
+      },
+      {
+        key: 'fullScreen',
+        name: 'Full-screen alarm',
+        why: 'Shows over the lock screen',
+        icon: 'lock',
+        state: nativeAccess.fullScreen ? 'on' : 'off',
+        onAllow: () => WakeupAlarm?.openFullScreenIntentSettings(),
+      },
+      {
+        key: 'battery',
+        name: 'No battery limits',
+        why: 'Stops Android delaying alarms',
+        icon: 'battery',
+        state: nativeAccess.noBatteryLimits ? 'on' : 'off',
+        onAllow: () => WakeupAlarm?.openBatteryOptimizationSettings(),
+      },
+    );
+  }
+
+  const sensorsSupported = camera.status !== undefined && camera.status !== 'unsupported';
+  const missionItems: Item[] = [];
+  if (sensorsSupported) {
+    missionItems.push(
+      {
+        key: 'camera',
+        name: 'Camera',
+        why: 'Dance, squats and photo missions',
+        icon: 'camera',
+        state: sensorState(camera.status),
+        onAllow: () => void camera.request(),
+      },
+      {
+        key: 'microphone',
+        name: 'Microphone',
+        why: 'Sing mission',
+        icon: 'mic',
+        state: sensorState(microphone.status),
+        onAllow: () => void microphone.request(),
+      },
+    );
+  }
+  if (SpotCameraView) {
+    missionItems.push({
+      key: 'spot',
+      name: 'Photo spot',
+      why: spotSaved ? 'Saved on this phone' : 'Pick a spot away from your bed',
+      icon: 'photo',
+      state: spotSaved ? 'on' : 'off',
+      onAllow: () => router.push('/photo-spot'),
+    });
+  }
+
+  const alarmLeft = alarmItems.filter((item) => item.state !== 'on').length;
+  const allOn = alarmLeft === 0 && missionItems.every((item) => item.state === 'on');
+
+  // Runtime prompts first, all in a row; then the first Android settings switch
+  // still off, since that one leaves the app.
+  const allowAll = async () => {
+    if (notificationsState === 'off') await request.mutateAsync().catch(() => undefined);
+    if (camera.status === 'denied') await camera.request();
+    if (microphone.status === 'denied') await microphone.request();
+    const firstSwitch = alarmItems.find((item) => item.key !== 'notifications' && item.state === 'off');
+    firstSwitch?.onAllow();
+  };
 
   return (
-    <Screen edges={['bottom']} footer={isGranted ? <TestAlarmButton /> : null}>
-      <Appear index={0} style={styles.intro}>
-        <IconCircle name="alarm" size={64} />
-        <AppText variant="title">Let alarms ring</AppText>
-        <AppText tone="muted">
-          Wakeup 11 sets a real alarm on this phone for every team wake-up, so it rings even if the internet is down
-          in the morning.
-        </AppText>
-      </Appear>
-
-      <Appear index={1}>
-        <Card highlighted={!isGranted} style={styles.statusCard}>
-          <View style={styles.statusHeader}>
-            <IconCircle
-              name={isGranted ? 'shield' : 'bell'}
-              color={isGranted ? colors.success : colors.accent}
-              backgroundColor={isGranted ? colors.successSoft : colors.accentSoft}
-            />
-            <View style={styles.statusText}>
-              <AppText variant="heading">Notifications and alarms</AppText>
-              <Badge
-                label={isGranted ? 'Allowed' : isDenied ? 'Blocked in Settings' : 'Not allowed yet'}
-                tone={isGranted ? 'success' : isDenied ? 'danger' : 'neutral'}
-                icon={isGranted ? 'check' : isDenied ? 'cancel' : undefined}
-              />
-            </View>
+    <Screen
+      footer={
+        alarmLeft === 0 ? (
+          <>
+            <TestAlarmButton />
+            <Button title="Finish setup" onPress={closeSetup} />
+          </>
+        ) : (
+          <View style={styles.waiting}>
+            <AppText variant="label" tone="muted">
+              {alarmLeft} alarm {alarmLeft === 1 ? 'switch' : 'switches'} left to turn on
+            </AppText>
           </View>
-          {isGranted ? null : isDenied ? (
-            <Button title="Open Settings" icon="settings" onPress={() => void Linking.openSettings()} />
-          ) : (
-            <Button title="Allow alarms" icon="bell" loading={request.isPending} onPress={() => request.mutate()} />
-          )}
-        </Card>
-      </Appear>
+        )
+      }>
+      <View style={styles.progressRow}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Back" onPress={closeSetup} style={styles.back}>
+          <Icon name="chevronLeft" size={20} color={colors.text} />
+        </PressableScale>
+        {isSetup ? (
+          <>
+            <View style={styles.progress}>
+              <View style={styles.progressStep} />
+              <View style={styles.progressStep} />
+            </View>
+            <AppText variant="label" tone="muted">
+              2 of 2
+            </AppText>
+          </>
+        ) : null}
+      </View>
 
-      <Appear index={2}>
-        <Section title="For a reliable wake-up">
-          <Card style={styles.tips}>
-            {PLATFORM_TIPS.map((tip) => (
-              <View key={tip.text} style={styles.tip}>
-                <IconCircle
-                  name={tip.icon}
-                  size={36}
-                  color={colors.textMuted}
-                  backgroundColor={colors.surfaceRaised}
-                />
-                <AppText tone="muted" style={styles.tipText}>
-                  {tip.text}
-                </AppText>
-              </View>
-            ))}
-          </Card>
-        </Section>
-      </Appear>
+      <View style={styles.intro}>
+        <AppText variant="largeTitle" accessibilityRole="header">
+          Make sure it actually rings
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          {Platform.OS === 'android'
+            ? 'Android needs a few switches so alarms ring on silent and missions work.'
+            : 'Allow notifications so wake-ups ring. In Settings › Notifications › Wakeup 11, also turn on Time Sensitive so alarms break through Focus.'}
+        </AppText>
+      </View>
+
+      <PressableScale
+        accessibilityRole="button"
+        disabled={allOn}
+        onPress={() => void allowAll()}
+        style={styles.allowAll}>
+        <AppText variant="label" tone="accent" style={styles.allowAllText}>
+          {allOn ? 'All allowed · you are set' : 'Allow all in one go'}
+        </AppText>
+      </PressableScale>
+
+      <Group label="Needed for the alarm" items={alarmItems} />
+      {missionItems.length > 0 ? <Group label="For missions · you can add later" items={missionItems} /> : null}
     </Screen>
   );
 }
 
+function Group({ label, items }: { label: string; items: Item[] }) {
+  return (
+    <View style={styles.group}>
+      <AppText variant="overline" tone="muted" style={styles.groupLabel}>
+        {label}
+      </AppText>
+      <View style={styles.groupCard}>
+        {items.map((item, index) => (
+          <View key={item.key} style={[styles.item, index > 0 && styles.divider]}>
+            <View style={styles.tile}>
+              <Icon name={item.icon} size={20} color={colors.accent} />
+            </View>
+            <View style={styles.itemText}>
+              <AppText variant="label" style={styles.itemName}>
+                {item.name}
+              </AppText>
+              <AppText variant="caption" tone="muted" style={styles.itemWhy}>
+                {item.why}
+              </AppText>
+            </View>
+            <ItemAction item={item} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function ItemAction({ item }: { item: Item }) {
+  if (item.state === 'on') {
+    return (
+      <View style={[styles.pill, styles.pillOn]} accessible accessibilityLabel={`${item.name} allowed`}>
+        <Icon name="check" size={14} color={colors.success} />
+        <AppText variant="caption" tone="success" style={styles.pillText}>
+          On
+        </AppText>
+      </View>
+    );
+  }
+  const blocked = item.state === 'blocked';
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={blocked ? `Open Settings to allow ${item.name}` : `Allow ${item.name}`}
+      onPress={blocked ? () => void Linking.openSettings() : item.onAllow}
+      style={[styles.pill, styles.pillAllow]}>
+      <AppText variant="caption" tone="onAccent" style={styles.pillText}>
+        {blocked ? 'Settings' : 'Allow'}
+      </AppText>
+    </PressableScale>
+  );
+}
+
 const styles = StyleSheet.create({
-  intro: {
-    gap: spacing.sm,
-  },
-  statusCard: {
-    gap: spacing.lg,
-  },
-  statusHeader: {
+  progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
-  statusText: {
+  back: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+  },
+  progress: {
     flex: 1,
-    gap: spacing.xs,
-  },
-  tips: {
-    gap: spacing.lg,
-  },
-  tip: {
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: spacing.xs + 2,
   },
-  tipText: {
+  progressStep: {
     flex: 1,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.accent,
+  },
+  intro: {
+    gap: spacing.sm,
+  },
+  allowAll: {
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#6B5420',
+    backgroundColor: colors.accentSoft,
+  },
+  allowAllText: {
+    fontSize: 15,
+  },
+  group: {
+    gap: spacing.xs + 2,
+  },
+  groupLabel: {
+    paddingHorizontal: spacing.xxs,
+  },
+  groupCard: {
+    overflow: 'hidden',
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md - 2,
+    paddingHorizontal: spacing.md,
+  },
+  divider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  tile: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 11,
+    backgroundColor: colors.tile,
+  },
+  itemText: {
+    flex: 1,
+    gap: 1,
+  },
+  itemName: {
+    fontSize: 15,
+  },
+  itemWhy: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  pill: {
+    minWidth: 76,
+    height: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: 18,
+  },
+  pillOn: {
+    backgroundColor: colors.successSoft,
+  },
+  pillAllow: {
+    backgroundColor: colors.accent,
+  },
+  pillText: {
+    fontFamily: fonts.bold,
+  },
+  waiting: {
+    height: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 30,
+    backgroundColor: colors.surfaceRaised,
   },
 });

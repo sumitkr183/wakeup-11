@@ -15,6 +15,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorView, LoadingView } from '@/components/ui/status-view';
 import { colors, spacing } from '@/constants/theme';
 import { useProfile } from '@/features/auth/session-provider';
+import { missionSummary } from '@/features/missions/missions';
 import { useTeamMembers } from '@/features/team/api';
 import { useCancelWakeup, useRingAgain, useWakeup, useWakeupStatus, type MemberStatus } from '@/features/wakeups/api';
 import { getMemberState, getProgressCaption, type MemberState } from '@/features/wakeups/member-state';
@@ -99,6 +100,11 @@ export default function WakeupStatusScreen() {
         </View>
         <AppText variant="title">{formatDayAndTime(ringAt, now)}</AppText>
         {wakeup.data.message ? <AppText tone="muted">{wakeup.data.message}</AppText> : null}
+        {missionSummary(wakeup.data.mission, wakeup.data.mission_level) ? (
+          <AppText variant="label" tone="accent">
+            Mission: {missionSummary(wakeup.data.mission, wakeup.data.mission_level)}
+          </AppText>
+        ) : null}
       </Appear>
 
       <Appear index={1}>

@@ -13,6 +13,11 @@ const MESSAGES: Record<string, string> = {
   wakeup_not_cancellable: 'This wake-up has already started or was cancelled.',
   wakeup_not_active: 'This wake-up is not active right now.',
   not_in_team: 'Join a team first.',
+  invalid_mission: "That wake-up mission isn't supported.",
+  cannot_nudge_self: "You can't nudge yourself.",
+  already_awake: 'They are already up.',
+  nudge_too_soon: 'You just nudged them. Try again in a minute.',
+  mission_required:'Finish the wake-up mission to stop this alarm. Update the app if you don’t see it.',
 };
 
 function extractMessage(error: unknown): string | null {

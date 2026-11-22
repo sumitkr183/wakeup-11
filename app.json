@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "wakeup11",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0E1A",
+    "backgroundColor": "#070B16",
     "ios": {
       "icon": "./assets/images/icon.png",
       "supportsTablet": false,
@@ -17,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0E1A",
+        "backgroundColor": "#070B16",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -25,7 +25,9 @@
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ],
       "predictiveBackGestureEnabled": false,
       "package": "com.techisumit.wakeup11"
@@ -39,7 +41,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A0E1A",
+          "backgroundColor": "#070B16",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }

@@ -1,10 +1,9 @@
-import { Link, router } from 'expo-router';
-import { Share, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
 import { Appear } from '@/components/ui/appear';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
@@ -13,122 +12,75 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { InlineError, InlineLoading } from '@/components/ui/status-view';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 import type { Profile } from '@/features/auth/session-provider';
-import { useTeam, useTeamMembers } from '@/features/team/api';
-import { MemberList } from '@/features/team/member-list';
+import { useTeamStreaks } from '@/features/friends/api';
+import { MISSIONS, missionSummary } from '@/features/missions/missions';
+import { useTeam } from '@/features/team/api';
 import { useTeamWakeups, type TeamWakeup } from '@/features/wakeups/api';
 import { useNow } from '@/hooks/use-now';
-import type { Tables } from '@/lib/database.types';
-import { formatDay, formatTime } from '@/lib/format';
+import { formatDay, formatTime, getGreeting } from '@/lib/format';
 
-import { AlarmPermissionBanner, HomeHeader, TestAlarmButton } from './shared';
-
-type Team = Tables<'teams'>;
+import { AlarmPermissionBanner, FloatingAddButton, HomeHeader, StreakChip, TestAlarmButton } from './shared';
 
 /**
- * Each section loads and fails on its own, so the schedule button and invite
- * code stay reachable even if one request fails.
+ * The admin sets alarms for the whole team. The + button stays reachable even
+ * if a request fails; the invite code and team list live on the Friends tab.
  */
 export function AdminHome({ profile }: { profile: Profile }) {
   const team = useTeam(profile.team_id);
   const wakeups = useTeamWakeups();
-  const members = useTeamMembers(profile.team_id);
+  const streaks = useTeamStreaks();
   const now = useNow();
+  const streak = streaks.data?.get(profile.id) ?? 0;
 
   const refresh = () => {
     void team.refetch();
     void wakeups.refetch();
-    void members.refetch();
+    void streaks.refetch();
   };
 
   return (
-    <Screen
-      onRefresh={refresh}
-      refreshing={wakeups.isRefetching || members.isRefetching}
-      footer={
-        <Link href="/schedule" asChild>
-          <Button title="Schedule wake-up" icon="plus" />
-        </Link>
-      }>
-      <Appear index={0}>
-        <HomeHeader overline="Admin" title={team.data?.name ?? 'Your team'} />
-      </Appear>
-      <AlarmPermissionBanner />
-
-      {team.data ? (
-        <Appear index={1}>
-          <InviteCard team={team.data} />
+    <View style={styles.root}>
+      <Screen edges={['top']} onRefresh={refresh} refreshing={wakeups.isRefetching}>
+        <Appear index={0}>
+          <HomeHeader
+            greeting={`${getGreeting(now)}, ${profile.display_name.split(/\s+/)[0]}`}
+            title={team.data?.name ?? 'Your team'}
+            accessory={streak > 0 ? <StreakChip streak={streak} /> : null}
+          />
         </Appear>
-      ) : null}
+        <AlarmPermissionBanner />
 
-      <Appear index={2}>
-        <Section title="Wake-ups" count={wakeups.data?.length}>
-          {wakeups.isPending ? (
-            <InlineLoading />
-          ) : wakeups.isError ? (
-            <InlineError error={wakeups.error} onRetry={() => void wakeups.refetch()} />
-          ) : wakeups.data.length === 0 ? (
-            <EmptyState
-              icon="moon"
-              title="Nothing scheduled"
-              message="Schedule a wake-up and every teammate’s phone sets an alarm for it."
-            />
-          ) : (
-            wakeups.data.map((wakeup) => <WakeupRow key={wakeup.id} wakeup={wakeup} now={now} />)
-          )}
-        </Section>
-      </Appear>
+        <Appear index={1}>
+          <Section title="Team alarms" count={wakeups.data?.length}>
+            {wakeups.isPending ? (
+              <InlineLoading />
+            ) : wakeups.isError ? (
+              <InlineError error={wakeups.error} onRetry={() => void wakeups.refetch()} />
+            ) : wakeups.data.length === 0 ? (
+              <EmptyState
+                icon="moon"
+                title="No alarms yet"
+                message="Tap + to set an alarm. It rings on every teammate’s phone, you included."
+              />
+            ) : (
+              // The RPC returns oldest first; show the latest wake-ups at the top.
+              [...wakeups.data]
+                .sort((a, b) => new Date(b.ring_at).getTime() - new Date(a.ring_at).getTime())
+                .map((wakeup) => <WakeupRow key={wakeup.id} wakeup={wakeup} now={now} />)
+            )}
+          </Section>
+        </Appear>
 
-      <Appear index={3}>
-        <Section title="Team" count={members.data?.length}>
-          {members.isPending ? (
-            <InlineLoading />
-          ) : members.isError ? (
-            <InlineError error={members.error} onRetry={() => void members.refetch()} />
-          ) : (
-            <MemberList members={members.data} currentUserId={profile.id} />
-          )}
-        </Section>
-      </Appear>
-
-      <Appear index={4}>
-        <TestAlarmButton />
-      </Appear>
-    </Screen>
-  );
-}
-
-function InviteCard({ team }: { team: Team }) {
-  const shareInvite = () =>
-    void Share.share({
-      message: `Join ${team.name} on Wakeup 11. Install the app and enter invite code ${team.invite_code}.`,
-    });
-
-  return (
-    <Card highlighted style={styles.invite}>
-      <View style={styles.inviteText}>
-        <View style={styles.inviteLabel}>
-          <Icon name="key" size={14} color={colors.accent} />
-          <AppText variant="overline" tone="accent">
-            Invite code
-          </AppText>
-        </View>
-        <AppText variant="title" selectable style={styles.code}>
-          {team.invite_code}
-        </AppText>
-        <AppText variant="caption" tone="muted">
-          Share it so players can join your team.
-        </AppText>
-      </View>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel="Share invite code"
-        onPress={shareInvite}
-        style={styles.shareButton}>
-        <Icon name="share" size={22} color={colors.onAccent} />
-      </PressableScale>
-    </Card>
+        <Appear index={2} style={styles.test}>
+          <TestAlarmButton variant="link" />
+        </Appear>
+        {/* Room so the + button never covers the last row. */}
+        <View style={styles.fabSpacer} />
+      </Screen>
+      <FloatingAddButton label="New alarm for the team" onPress={() => router.push('/schedule')} />
+    </View>
   );
 }
 
@@ -166,6 +118,15 @@ function WakeupRow({ wakeup, now }: { wakeup: TeamWakeup; now: Date }) {
           <Icon name="chevronRight" size={16} color={colors.textSubtle} />
         </View>
 
+        {wakeup.mission !== 'none' ? (
+          <View style={styles.mission}>
+            <Icon name={MISSIONS[wakeup.mission].icon} size={16} color={colors.accent} />
+            <AppText variant="caption" tone="muted">
+              {missionSummary(wakeup.mission, wakeup.mission_level)}
+            </AppText>
+          </View>
+        ) : null}
+
         {wakeup.message ? (
           <AppText tone="muted" numberOfLines={1}>
             {wakeup.message}
@@ -189,33 +150,19 @@ function WakeupRow({ wakeup, now }: { wakeup: TeamWakeup; now: Date }) {
 }
 
 const styles = StyleSheet.create({
-  invite: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
-  inviteText: {
+  root: {
     flex: 1,
-    gap: spacing.xs,
   },
-  inviteLabel: {
+  test: {
+    alignItems: 'center',
+  },
+  fabSpacer: {
+    height: 72,
+  },
+  mission: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-  },
-  code: {
-    fontSize: 32,
-    letterSpacing: 6,
-    fontVariant: ['tabular-nums'],
-  },
-  shareButton: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
   },
   wakeupCard: {
     gap: spacing.md,

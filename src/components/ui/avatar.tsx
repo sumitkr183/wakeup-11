@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors } from '@/constants/theme';
+import { colors, fonts } from '@/constants/theme';
 
 import { AppText } from './app-text';
 
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   extra: {
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
 });

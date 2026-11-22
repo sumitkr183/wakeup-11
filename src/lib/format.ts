@@ -14,6 +14,21 @@ export function formatTime(date: Date): string {
   return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
+/**
+ * "5:45" and "AM" apart, for big clock text. `period` is empty in 24-hour
+ * locales. Handles the narrow no-break space some locales put before "AM".
+ */
+export function splitTime(date: Date): { time: string; period: string } {
+  const text = formatTime(date);
+  const match = /^(.*?)\s*([AaPp]\.?\s?[Mm]\.?)$/.exec(text);
+  return match ? { time: match[1], period: match[2].replace(/[.\s]/g, '').toUpperCase() } : { time: text, period: '' };
+}
+
+/** "Monday, 23 November" */
+export function formatLongDate(date: Date): string {
+  return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 /** "Today", "Tomorrow", or "Wed, 22 Oct". */
 export function formatDay(date: Date, now: Date = new Date()): string {
   const diffDays = Math.round((startOfDay(date).getTime() - startOfDay(now).getTime()) / DAY);

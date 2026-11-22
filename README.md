@@ -8,6 +8,8 @@ Built with Expo SDK 57 (Expo Router) and Supabase.
 
 1. The admin schedules a wake-up (`schedule_wakeup` RPC).
 2. Every phone syncs and **schedules local alarms** at T, T+3, T+6 and T+9 minutes (`src/features/alarm/scheduler.ts`). They ring offline too. The phone then reports "alarm set" to the server.
+   - **Android** uses a native alarm (`modules/wakeup-alarm`): `AlarmManager.setAlarmClock` starts a foreground service that loops `alarm.wav` on the alarm stream, vibrates, and opens the ring screen full-screen. It keeps ringing with the app closed until **I'm awake** (15-minute safety stop; each re-ring extends it). Alarms are restored after a reboot.
+   - **iOS** (and Expo Go) uses scheduled notifications, which play the sound once.
 3. At ring time, the member taps **I'm awake** (`mark_awake`), which cancels the remaining re-rings.
 4. A `pg_cron` job (`private.dispatch_due_rings`, every minute) sends backup pushes through the Expo Push API:
    - from T, to phones that never confirmed an alarm;
@@ -16,26 +18,57 @@ Built with Expo SDK 57 (Expo Router) and Supabase.
 
 | | Android | iOS |
 |---|---|---|
-| Rings on silent | Yes. The alarm channel uses the ALARM audio stream. | Only while the app is open. Notification sounds follow the ringer switch. |
+| Rings on silent | Yes, and keeps ringing with the app closed. Plays on the ALARM stream, raising it to at least 70% while ringing. | Only while the app is open. Notification sounds follow the ringer switch. |
 | Breaks through Do Not Disturb / Focus | Yes (`bypassDnd`) | Yes, with Time Sensitive notifications enabled |
-| Exact timing | `USE_EXACT_ALARM` | Yes |
+| Exact timing | `setAlarmClock` with `USE_EXACT_ALARM` | Yes |
 
 > **iOS limitation:** with the ringer switch on silent, an iPhone alarm notification vibrates but makes no sound. Fixing this needs Apple's AlarmKit (iOS 26+) through a native module. It plugs into `src/features/alarm/scheduler.ts` without changing any screens.
+
+## Wake-up missions
+
+The admin sets each alarm for the whole team: the time, one or more weekdays (one wake-up is scheduled on the next date of each), and a mission: **Dance**, **Sing**, **Shake**, **Squats**, **Math**, **Photo**, or a plain **I'm awake** button. Easy, Normal or Hard sets the size:
+
+| Mission | Easy | Normal | Hard | How it's checked (all on the phone, nothing uploaded) |
+|---|---|---|---|---|
+| Dance | 10 s | 20 s | 45 s | Front camera + ML Kit pose detection. Seconds count only while the whole body is in frame and both arms **and** legs move. Halfway through, both hands must go above the head. The accelerometer pauses it if the phone itself is being waved around. |
+| Sing | 5 s | 10 s | 20 s | Microphone + YIN pitch detection. Counts a loud, clear note that stays within a semitone for at least 0.5 s. Talking, noise and quiet humming don't count. |
+| Shake | 20× | 40× | 80× | Accelerometer peaks. |
+| Squats | 5 | 10 | 20 | Front camera + pose detection. The knee angle (hip–knee–ankle) must drop below 125° / 110° / 100°, then go back above 155°. |
+| Math | 3 easy | 3 medium | 5 hard | Typed sums. A wrong answer adds one more (up to 5 extra). |
+| Photo | close | good | exact match | Each member saves a "spot" once (e.g. the bathroom sink). Only a blurry 16 × 16 brightness grid is kept, on the phone. At ring time the back camera's live grid must match it for 1.5 s. |
+
+- While the member is doing the mission, the alarm goes quiet. If they stop making progress for 10 seconds (15 at the start), or leave the app, it rings again. Math waits 30 seconds; Photo gives 60 seconds to walk to the spot, then 45.
+- On Android the alarm starts at 70% volume or more, then gets louder every 30 seconds up to max. The person's own volume is restored afterwards.
+- Members can **swap** to another mission, or type the backup phrase "I am awake and getting up" if they're unwell. Everyone sees how each person woke up: danced, sang, did squats, solved math, found their spot, or used the backup phrase.
+- Dance, Sing, Squats and Photo need the Android native module (`modules/wakeup-missions`). On iOS and in Expo Go they fall back to Shake. Photo also falls back to Shake for anyone who hasn't saved a spot.
+- `mark_awake` refuses a plain button check-in for a mission wake-up, so an old app version can't skip it.
+- Tune the thresholds in `src/features/missions/dance-detector.ts`, `squat-detector.ts`, `photo-spot.ts`, `sing-detector.ts` and `shake-detector.ts`. These files are pure TypeScript, so they're easy to test with recorded data.
+
+## Friends and stats
+
+- **Friends** tab ("Who's up"): everyone's status for the latest alarm, the invite code, and **Nudge** for anyone still asleep. A nudge rings their alarm again ("Rohan nudged you"), at most once a minute per person.
+- **You're up** screen after a check-in: wake-ups in a row, the mission done, your place in the wake-up order, and who still needs a nudge.
+- **Stats** tab: current and best streak, average minutes to get up, alarms made or missed, and how you stopped each one.
+- A streak counts wake-ups in a row (`team_streaks`). An alarm that is still ringing doesn't break it; one left unanswered for 30 minutes does.
 
 ## Project layout
 
 ```
 src/app/                Routes (Expo Router)
   _layout.tsx           Providers and auth guards (Stack.Protected)
-  onboarding.tsx        Join with invite code, name and phone, or create a team
+  onboarding.tsx        Welcome slides, then join with invite code, name and phone, or start a group
   (app)/                Signed-in app (one app; screens depend on role)
-    index.tsx           Member home or admin home
-    permissions.tsx     Alarm permission and tips
-    ring/[id].tsx       Full-screen ringing screen
-    schedule.tsx        Admin: schedule a wake-up
-    wakeups/[id].tsx    Admin: live status
-src/features/           Feature logic (alarm engine, auth, wakeups, team, devices)
+    (tabs)/             Tab bar: Alarms (index), Friends, Stats
+    permissions.tsx     "Make sure it actually rings": alarm switches and mission permissions
+    photo-spot.tsx      Save the spot for the photo mission
+    ring/[id].tsx       Full-screen ringing screen, then "You're up"
+    schedule.tsx        Admin: new alarm (time, weekdays, mission)
+    wakeups/[id].tsx    Live status
+src/features/           Feature logic (alarm engine, auth, wakeups, team, friends, onboarding, devices)
 src/components/ui/      Shared UI primitives
+modules/wakeup-alarm/   Local Expo module: native Android alarm (AlarmManager + foreground service)
+modules/wakeup-missions/ Local Expo module: camera pose detection (CameraX + ML Kit) and mic pitch detection (Android)
+src/features/missions/  Mission detectors, mission screens and the mission picker
 supabase/migrations/    Database schema, RLS, RPCs and cron job
 ```
 
@@ -90,3 +123,11 @@ npx expo-doctor
 - [ ] The alarm rings. **I'm awake** stops the re-rings and the admin sees the check-in live.
 - [ ] Don't check in on one phone: it re-rings at +3/+6/+9 and gets server pushes from +12.
 - [ ] Cancel an upcoming wake-up: members get a notification and the local alarm is removed.
+- [ ] After sign-up, the permissions screen opens as step 2 of 2. Allow camera and microphone, and save a photo spot.
+- [ ] Test alarm: pick each mission in turn. Standing still, talking, wiggling the phone, half squats or a different room must not fill the bar.
+- [ ] Mid-mission, stop for 10 seconds: the alarm rings again, then goes quiet when you carry on.
+- [ ] Schedule a Dance wake-up: the admin's live status shows "danced" after check-in.
+- [ ] Pick Mon, Tue and Wed on **New alarm**: three wake-ups appear.
+- [ ] Leave one phone ringing. On another, **Friends › Nudge** rings it again; a second nudge within a minute is refused.
+- [ ] After checking in, **You're up** shows the streak and your place; **Stats** updates.
+- [ ] Android: let the alarm ring for a minute; it gets louder about every 30 seconds.

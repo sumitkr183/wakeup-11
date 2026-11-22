@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.wakeupmissions'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.wakeupmissions"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  def cameraxVersion = "1.4.2"
+  implementation "androidx.camera:camera-core:${cameraxVersion}"
+  implementation "androidx.camera:camera-camera2:${cameraxVersion}"
+  implementation "androidx.camera:camera-lifecycle:${cameraxVersion}"
+  implementation "androidx.camera:camera-view:${cameraxVersion}"
+  // On-device pose detection (33 body landmarks). Runs offline; no images leave the phone.
+  implementation "com.google.mlkit:pose-detection:18.0.0-beta5"
+}

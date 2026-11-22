@@ -14,12 +14,17 @@ export type AlarmPermission = 'granted' | 'undetermined' | 'denied';
 /** Call once at startup, before any notification can arrive. */
 export function configureNotificationHandler(): void {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldPlaySound: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldSetBadge: false,
-    }),
+    handleNotification: async (notification) => {
+      // Silent data-only twins (handled by background-task.ts) have no text; never show them.
+      const { title, body } = notification.request.content;
+      const visible = Boolean(title || body);
+      return {
+        shouldPlaySound: visible,
+        shouldShowBanner: visible,
+        shouldShowList: visible,
+        shouldSetBadge: false,
+      };
+    },
   });
 }
 
@@ -78,10 +83,14 @@ export async function requestAlarmPermission(): Promise<AlarmPermission> {
   return toAlarmPermission(response);
 }
 
+export function alarmBody(message: string): string {
+  return message.trim() || DEFAULT_ALARM_BODY;
+}
+
 export function buildAlarmContent(wakeupId: string, message: string): Notifications.NotificationContentInput {
   return {
     title: ALARM_TITLE,
-    body: message.trim() || DEFAULT_ALARM_BODY,
+    body: alarmBody(message),
     sound: ALARM_SOUND,
     // Breaks through Focus on iOS (needs the time-sensitive entitlement in app.json).
     interruptionLevel: 'timeSensitive',

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { silenceWakeup, syncAlarms } from '@/features/alarm/scheduler';
-import type { RpcReturns, Tables } from '@/lib/database.types';
+import type { AwakeMethod, MissionLevel, RpcReturns, Tables, WakeMission } from '@/lib/database.types';
 import { queryKeys } from '@/lib/query-client';
 import { useRealtimeInvalidation } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
@@ -56,13 +56,15 @@ export function useWakeup(wakeupId: string, options: { enabled?: boolean } = {})
 }
 
 /** Per-member status for one wake-up, kept live through realtime. */
-export function useWakeupStatus(wakeupId: string) {
-  useRealtimeInvalidation(queryKeys.wakeupStatus(wakeupId), {
-    table: 'wakeup_responses',
-    filter: `wakeup_id=eq.${wakeupId}`,
-  });
+export function useWakeupStatus(wakeupId: string, { enabled = true }: { enabled?: boolean } = {}) {
+  useRealtimeInvalidation(
+    queryKeys.wakeupStatus(wakeupId),
+    { table: 'wakeup_responses', filter: `wakeup_id=eq.${wakeupId}` },
+    { enabled },
+  );
 
   return useQuery({
+    enabled,
     queryKey: queryKeys.wakeupStatus(wakeupId),
     queryFn: async () => {
       const { data, error } = await supabase.rpc('wakeup_status', { p_wakeup_id: wakeupId });
@@ -81,10 +83,12 @@ export function useWakeupStatus(wakeupId: string) {
 export function useScheduleWakeup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { ringAt: Date; message: string }) => {
+    mutationFn: async (input: { ringAt: Date; message: string; mission: WakeMission; missionLevel: MissionLevel }) => {
       const { data, error } = await supabase.rpc('schedule_wakeup', {
         p_ring_at: input.ringAt.toISOString(),
         p_message: input.message,
+        p_mission: input.mission,
+        p_mission_level: input.missionLevel,
       });
       if (error) throw error;
       return data;
@@ -124,14 +128,15 @@ export function useRingAgain() {
 export function useMarkAwake() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (wakeupId: string) => {
-      const { data, error } = await supabase.rpc('mark_awake', { p_wakeup_id: wakeupId });
+    /** `method`: how the alarm was stopped. Wake-ups with a mission need the mission (or 'backup'). */
+    mutationFn: async ({ wakeupId, method }: { wakeupId: string; method: AwakeMethod }) => {
+      const { data, error } = await supabase.rpc('mark_awake', { p_wakeup_id: wakeupId, p_method: method });
       if (error) throw error;
       return new Date(data);
     },
     // Check-in matters most when the network is flaky first thing in the morning.
-    retry: 3,
-    onSuccess: async (_awakeAt, wakeupId) => {
+    retry: (failureCount, error) => failureCount < 3 && !/mission_required|wakeup_not_active/.test(error.message),
+    onSuccess: async (_awakeAt, { wakeupId }) => {
       await silenceWakeup(wakeupId);
       await queryClient.invalidateQueries({ queryKey: queryKeys.wakeups });
       void syncAlarms().catch(logSyncError);

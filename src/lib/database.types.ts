@@ -4,6 +4,10 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type TeamRole = 'admin' | 'member';
+export type WakeMission = 'none' | 'dance' | 'sing' | 'shake' | 'squats' | 'math' | 'photo';
+export type MissionLevel = 'easy' | 'normal' | 'hard';
+/** How a member stopped the alarm. */
+export type AwakeMethod = 'button' | 'dance' | 'sing' | 'shake' | 'squats' | 'math' | 'photo' | 'backup';
 
 export type Database = {
   __InternalSupabase: {
@@ -54,6 +58,8 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           cancelled_at: string | null;
+          mission: WakeMission;
+          mission_level: MissionLevel;
         };
         Insert: never;
         Update: never;
@@ -68,6 +74,8 @@ export type Database = {
           awake_at: string | null;
           push_count: number;
           last_push_at: string | null;
+          awake_method: AwakeMethod | null;
+          last_nudged_at: string | null;
         };
         Insert: never;
         Update: never;
@@ -99,7 +107,7 @@ export type Database = {
         Returns: undefined;
       };
       schedule_wakeup: {
-        Args: { p_ring_at: string; p_message: string };
+        Args: { p_ring_at: string; p_message: string; p_mission?: WakeMission; p_mission_level?: MissionLevel };
         Returns: string;
       };
       cancel_wakeup: {
@@ -115,7 +123,7 @@ export type Database = {
         Returns: undefined;
       };
       mark_awake: {
-        Args: { p_wakeup_id: string };
+        Args: { p_wakeup_id: string; p_method?: AwakeMethod };
         Returns: string;
       };
       my_pending_wakeups: {
@@ -125,6 +133,8 @@ export type Database = {
           ring_at: string;
           message: string;
           alarm_set_at: string | null;
+          mission: WakeMission;
+          mission_level: MissionLevel;
         }[];
       };
       team_wakeups: {
@@ -136,6 +146,8 @@ export type Database = {
           member_count: number;
           alarm_set_count: number;
           awake_count: number;
+          mission: WakeMission;
+          mission_level: MissionLevel;
         }[];
       };
       wakeup_status: {
@@ -147,11 +159,32 @@ export type Database = {
           awake_at: string | null;
           push_count: number;
           last_push_at: string | null;
+          awake_method: AwakeMethod | null;
+        }[];
+      };
+      nudge: {
+        Args: { p_wakeup_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      team_streaks: {
+        Args: never;
+        Returns: { user_id: string; streak: number }[];
+      };
+      my_wake_history: {
+        Args: never;
+        Returns: {
+          wakeup_id: string;
+          ring_at: string;
+          awake_at: string | null;
+          awake_method: AwakeMethod | null;
+          mission: WakeMission;
+          mission_level: MissionLevel;
         }[];
       };
     };
     Enums: {
       team_role: TeamRole;
+      wake_mission: WakeMission;
     };
     CompositeTypes: {
       [_ in never]: never;
