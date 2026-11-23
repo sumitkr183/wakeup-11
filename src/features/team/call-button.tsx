@@ -2,7 +2,7 @@ import { Alert, Linking, StyleSheet } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { colors, MIN_TOUCH_TARGET, radius } from '@/constants/theme';
+import { clayShadow, colors, MIN_TOUCH_TARGET, peachInsetShadow, radius } from '@/constants/theme';
 
 type CallButtonProps = {
   name: string;
@@ -37,9 +37,10 @@ const styles = StyleSheet.create({
   },
   outline: {
     backgroundColor: colors.accentSoft,
+    boxShadow: peachInsetShadow,
   },
   filled: {
-    backgroundColor: colors.accent,
-    boxShadow: '0px 4px 14px rgba(255, 178, 36, 0.4)',
+    backgroundColor: colors.peach,
+    boxShadow: clayShadow('peach', 'sm'),
   },
 });

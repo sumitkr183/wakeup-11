@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
@@ -88,20 +89,20 @@ function SignUp({ onBack }: { onBack: () => void }) {
             onPress={submit}
           />
         ) : (
-          <View style={styles.waiting}>
+          <ClaySurface variant="inset" rounded={radius.pill} style={styles.waiting}>
             <AppText variant="label" tone="muted">
               {missing}
             </AppText>
-          </View>
+          </ClaySurface>
         )
       }>
       <View style={styles.progressRow}>
-        <PressableScale accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.back}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.back, clayStyle('card', 'sm')]}>
           <Icon name="chevronLeft" size={20} color={colors.text} />
         </PressableScale>
         <View style={styles.progress}>
-          <View style={[styles.progressStep, styles.progressDone]} />
-          <View style={styles.progressStep} />
+          <ClaySurface variant="peach" elevation="sm" rounded={5} style={styles.progressStep} />
+          <ClaySurface variant="inset" rounded={5} style={styles.progressStep} />
         </View>
         <AppText variant="label" tone="muted">
           1 of 2
@@ -109,9 +110,9 @@ function SignUp({ onBack }: { onBack: () => void }) {
       </View>
 
       <View style={styles.hello}>
-        <View style={styles.avatar}>
+        <ClaySurface variant="lilac" rounded={30} style={styles.avatar}>
           <AppText style={styles.avatarText}>{initials(displayName)}</AppText>
-        </View>
+        </ClaySurface>
         <View style={styles.flex}>
           <AppText variant="largeTitle" accessibilityRole="header" numberOfLines={1}>
             {name ? `Hi, ${name.split(/\s+/)[0]}` : 'Hi there'}
@@ -146,8 +147,8 @@ function SignUp({ onBack }: { onBack: () => void }) {
         maxLength={20}
       />
 
-      <View style={styles.groupCard}>
-        <View style={styles.toggle} accessibilityRole="tablist">
+      <ClaySurface rounded={32} style={styles.groupCard}>
+        <ClaySurface variant="inset" rounded={24} style={styles.toggle} accessibilityRole="tablist">
           {(['join', 'create'] as const).map((option) => {
             const selected = option === mode;
             return (
@@ -156,14 +157,14 @@ function SignUp({ onBack }: { onBack: () => void }) {
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 onPress={() => switchMode(option)}
-                style={[styles.toggleOption, selected && styles.toggleSelected]}>
+                style={[styles.toggleOption, selected && clayStyle('peach', 'sm')]}>
                 <AppText variant="label" tone={selected ? 'onAccent' : 'default'} style={styles.toggleText}>
                   {option === 'join' ? 'Join a group' : 'Start a group'}
                 </AppText>
               </PressableScale>
             );
           })}
-        </View>
+        </ClaySurface>
 
         {mode === 'join' ? (
           <TextField
@@ -195,7 +196,7 @@ function SignUp({ onBack }: { onBack: () => void }) {
             error={mutation.error ? getErrorMessage(mutation.error) : null}
           />
         )}
-      </View>
+      </ClaySurface>
     </Screen>
   );
 }
@@ -210,26 +211,20 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   back: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: colors.surface,
+    borderRadius: 18,
   },
   progress: {
     flex: 1,
     flexDirection: 'row',
-    gap: spacing.xs + 2,
+    gap: spacing.sm,
   },
   progressStep: {
     flex: 1,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.borderStrong,
-  },
-  progressDone: {
-    backgroundColor: colors.accent,
+    height: 10,
   },
   hello: {
     flexDirection: 'row',
@@ -241,51 +236,39 @@ const styles = StyleSheet.create({
     height: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 30,
-    backgroundColor: '#3A4A2B',
   },
   avatarText: {
     fontFamily: fonts.display,
     fontSize: 22,
-    color: colors.text,
+    color: colors.onClay,
   },
   groupCard: {
-    gap: spacing.md,
-    padding: spacing.md + 2,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panel,
+    gap: spacing.md + 2,
+    padding: spacing.lg + spacing.xs,
   },
   toggle: {
     flexDirection: 'row',
     gap: spacing.xs + 2,
-    padding: spacing.xs,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    padding: spacing.xs + 2,
   },
   toggleOption: {
     flex: 1,
-    height: 44,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 11,
-  },
-  toggleSelected: {
-    backgroundColor: colors.accent,
+    borderRadius: 18,
   },
   toggleText: {
     fontSize: 15,
   },
   code: {
-    letterSpacing: 3,
-    fontFamily: fonts.bold,
+    letterSpacing: 4,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 22,
   },
   waiting: {
-    height: 60,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 30,
-    backgroundColor: colors.surfaceRaised,
   },
 });

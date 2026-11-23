@@ -1,18 +1,21 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { clay, colors, fonts } from '@/constants/theme';
 
 import { AppText } from './app-text';
 
-// Muted hues that read well on the dark surfaces, with light initials on top.
-const AVATAR_COLORS = ['#3B4A7A', '#5B3F72', '#2F5E62', '#6A4A2E', '#2E5A43', '#6B3A48', '#3D5A80'] as const;
+// Clay tints with dark initials on top.
+const AVATAR_COLORS = [clay.sky, clay.yellow, clay.pink, clay.lilac, clay.mint, clay.peach] as const;
+
+const AVATAR_SHADOW =
+  '4px 5px 10px rgba(110,92,180,0.18), inset -3px -3px 6px rgba(0,0,0,0.08), inset 3px 3px 6px rgba(255,255,255,0.8)';
 
 type AvatarProps = {
   name: string;
   size?: number;
 };
 
-/** Initials on a color picked from the name, so each teammate keeps the same color. */
+/** Initials on a clay disc picked from the name, so each teammate keeps the same color. */
 export function Avatar({ name, size = 40 }: AvatarProps) {
   return (
     <View
@@ -22,7 +25,7 @@ export function Avatar({ name, size = 40 }: AvatarProps) {
         styles.avatar,
         { width: size, height: size, borderRadius: size / 2, backgroundColor: pickColor(name) },
       ]}>
-      <AppText variant="label" style={{ fontSize: Math.round(size * 0.38) }}>
+      <AppText variant="label" style={[styles.initials, { fontSize: Math.round(size * 0.32) }]}>
         {getInitials(name)}
       </AppText>
     </View>
@@ -86,6 +89,10 @@ const styles = StyleSheet.create({
   avatar: {
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: AVATAR_SHADOW,
+  },
+  initials: {
+    color: colors.onClay,
   },
   stack: {
     flexDirection: 'row',

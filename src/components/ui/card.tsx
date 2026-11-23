@@ -1,28 +1,28 @@
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { colors, gradients, radius, spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 
-export type CardProps = ViewProps & {
-  /** Draws attention: accent border and a warm glow in the corner. */
+import { ClaySurface, type ClaySurfaceProps } from './clay-surface';
+
+export type CardProps = ClaySurfaceProps & {
+  /** Draws attention: a peach clay card instead of the white one. */
   highlighted?: boolean;
 };
 
-export function Card({ highlighted = false, style, ...rest }: CardProps) {
-  return <View style={[styles.card, highlighted && styles.highlighted, style]} {...rest} />;
+export function Card({ highlighted = false, variant, style, ...rest }: CardProps) {
+  return (
+    <ClaySurface
+      variant={variant ?? (highlighted ? 'peach' : 'card')}
+      rounded={radius.lg}
+      style={[styles.card, style]}
+      {...rest}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: spacing.lg,
+    padding: spacing.lg + spacing.xs,
     gap: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  highlighted: {
-    borderColor: 'rgba(255, 178, 36, 0.4)',
-    experimental_backgroundImage: gradients.heroGlow,
   },
 });

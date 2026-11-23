@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { clayShadow, colors, fonts, radius, spacing } from '@/constants/theme';
 import type { MissionLevel } from '@/lib/database.types';
 
 import { PoseCameraView, type PoseEvent } from '../../../modules/wakeup-missions';
@@ -96,11 +96,12 @@ const styles = StyleSheet.create({
   camera: {
     flex: 1,
     minHeight: 320,
-    borderRadius: radius.xl,
+    borderRadius: 40,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderWidth: 8,
+    borderColor: colors.surface,
     backgroundColor: colors.panel,
+    boxShadow: clayShadow('card'),
   },
   badge: {
     position: 'absolute',
@@ -109,7 +110,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.sm,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
+    boxShadow: clayShadow('card', 'sm'),
   },
   counter: {
     position: 'absolute',
@@ -119,7 +121,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
+    boxShadow: clayShadow('card', 'sm'),
   },
   count: {
     fontFamily: fonts.display,

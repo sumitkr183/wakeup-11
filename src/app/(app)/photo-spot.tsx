@@ -6,7 +6,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
-import { colors, radius, spacing } from '@/constants/theme';
+import { clayShadow, colors, spacing } from '@/constants/theme';
 import { SensorGate } from '@/features/missions/sensor-gate';
 import {
   clearPhotoSpot,
@@ -127,11 +127,12 @@ export default function PhotoSpotScreen() {
 const styles = StyleSheet.create({
   camera: {
     height: 360,
-    borderRadius: radius.xl,
+    borderRadius: 40,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderWidth: 8,
+    borderColor: colors.surface,
     backgroundColor: colors.panel,
+    boxShadow: clayShadow('card'),
   },
   previewWrap: {
     alignItems: 'center',

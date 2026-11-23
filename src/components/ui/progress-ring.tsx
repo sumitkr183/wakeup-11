@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors } from '@/constants/theme';
+import { colors, insetShadow } from '@/constants/theme';
 
 import { AppText } from './app-text';
 
@@ -88,6 +88,7 @@ export function ProgressRing({
 const styles = StyleSheet.create({
   track: {
     borderColor: colors.surfaceRaised,
+    boxShadow: insetShadow,
   },
   halfBox: {
     position: 'absolute',

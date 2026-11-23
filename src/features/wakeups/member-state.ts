@@ -1,16 +1,19 @@
-import { NEEDS_CALL_AFTER_MINUTES, RE_RING_OFFSETS_MINUTES } from '@/features/alarm/constants';
+import {
+  NEEDS_CALL_AFTER_MINUTES,
+  RE_RING_INTERVAL_MINUTES,
+  RING_WINDOW_MINUTES,
+} from '@/features/alarm/constants';
 import { awakeMethodLabel } from '@/features/missions/missions';
 import { formatTime, minutesBetween } from '@/lib/format';
 
 import type { MemberStatus } from './api';
 
 const MINUTE = 60_000;
-const RE_RING_INTERVAL_MINUTES = RE_RING_OFFSETS_MINUTES[1] - RE_RING_OFFSETS_MINUTES[0];
 
 export type MemberState = {
   /** Before ring time: alarm set on their phone. After: checked in. */
   isDone: boolean;
-  /** Status line, e.g. "Rang 2× · next ring 5:54". */
+  /** Status line, e.g. "Missed 2× · next ring 5:55". */
   detail: string;
   tone: 'muted' | 'success' | 'accent';
   /** The admin should phone this person. */
@@ -39,22 +42,22 @@ export function getMemberState(member: MemberStatus, ringAt: Date, now: Date): M
     return { isDone: false, detail: 'No alarm on phone · call', tone: 'accent', needsCall: true };
   }
 
-  // The phone's own re-rings that are due by now, plus backup pushes from the
-  // server. An estimate: the phone doesn't report each ring it plays.
-  const elapsed = minutesBetween(ringAt, now);
-  const rings = RE_RING_OFFSETS_MINUTES.filter((offset) => offset <= elapsed).length + member.push_count;
-  const rang = `Rang ${rings}×`;
-
-  if (elapsed >= NEEDS_CALL_AFTER_MINUTES) {
-    return { isDone: false, detail: `${rang} · needs a call`, tone: 'accent', needsCall: true };
+  // The phone rings on its own every RE_RING_INTERVAL_MINUTES (it doesn't
+  // report each ring, so this is counted from the clock).
+  const elapsed = Math.max(0, minutesBetween(ringAt, now));
+  if (elapsed >= RING_WINDOW_MINUTES) {
+    return { isDone: false, detail: 'Missed every ring · call', tone: 'accent', needsCall: true };
   }
 
-  const nextOffset = RE_RING_OFFSETS_MINUTES.find((offset) => offset > elapsed);
-  const detail =
-    nextOffset === undefined
-      ? rang
-      : `${rang} · next ring ${formatTime(new Date(ringAt.getTime() + nextOffset * MINUTE))}`;
-  return { isDone: false, detail, tone: 'muted', needsCall: false };
+  const rings = Math.floor(elapsed / RE_RING_INTERVAL_MINUTES) + 1;
+  const missed = rings - 1;
+  const nextRing = formatTime(new Date(ringAt.getTime() + rings * RE_RING_INTERVAL_MINUTES * MINUTE));
+  const status = missed === 0 ? 'Ringing now' : `Missed ${missed}×`;
+
+  if (elapsed >= NEEDS_CALL_AFTER_MINUTES) {
+    return { isDone: false, detail: `${status} · next ring ${nextRing} · call`, tone: 'accent', needsCall: true };
+  }
+  return { isDone: false, detail: `${status} · next ring ${nextRing}`, tone: 'muted', needsCall: false };
 }
 
 /** One-line summary under the progress ring on the live status screen. */

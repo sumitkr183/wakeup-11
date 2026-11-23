@@ -4,14 +4,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
 import { Icon } from '@/components/ui/icon';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { PulseDot } from '@/components/ui/pulse-dot';
 import { TextField } from '@/components/ui/text-field';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, layout, radius, spacing } from '@/constants/theme';
 import type { AwakeMethod } from '@/lib/database.types';
 
+import { MISSION_TINTS } from './mission-tints';
 import { ACTIVE_MISSIONS, BACKUP_PHRASE, isMissionAvailable, MISSIONS, type ActiveMission } from './missions';
 
 export type StatusTone = 'default' | 'muted' | 'accent' | 'success' | 'danger';
@@ -83,23 +85,21 @@ export function MissionShell({
             <AppText variant="title" accessibilityRole="header" style={styles.flex}>
               {title}
             </AppText>
-            <View style={[styles.pill, ringing ? styles.pillRinging : null]}>
-              {ringing ? (
-                <PulseDot color={colors.danger} />
-              ) : (
-                <Icon name="bellOff" size={14} color={colors.textMuted} />
-              )}
-              <AppText
-                variant="caption"
-                style={[styles.pillText, { color: ringing ? colors.danger : colors.textMuted }]}>
+            <ClaySurface
+              variant={ringing ? 'pink' : 'mint'}
+              elevation="sm"
+              rounded={radius.pill}
+              style={styles.pill}>
+              {ringing ? <PulseDot color={colors.danger} /> : <Icon name="bellOff" size={14} color={colors.onClay} />}
+              <AppText variant="caption" style={styles.pillText}>
                 {ringing ? 'Alarm still ringing' : 'Paused'}
               </AppText>
-            </View>
+            </ClaySurface>
           </View>
 
           <View style={styles.live}>{children}</View>
 
-          <View style={styles.progress}>
+          <ClaySurface rounded={30} style={styles.progress}>
             <View style={styles.progressHeader}>
               <AppText variant="label" tone="muted">
                 Mission progress
@@ -108,19 +108,19 @@ export function MissionShell({
                 {progressLabel}
               </AppText>
             </View>
-            <ProgressBar value={progressValue} total={progressTotal} color={colors.accent} height={14} />
+            <ProgressBar value={progressValue} total={progressTotal} variant="peach" height={22} />
             <AppText variant="heading" tone={statusTone} accessibilityLiveRegion="polite" style={styles.status}>
               {status}
             </AppText>
             {ringing ? (
-              <AppText variant="caption" tone="subtle">
+              <AppText variant="caption" tone="muted">
                 The alarm went quiet while you were moving. It rings again whenever you stop.
               </AppText>
             ) : null}
-          </View>
+          </ClaySurface>
 
           {completing || completionError ? (
-            <View style={styles.panel}>
+            <ClaySurface style={styles.panel}>
               {completionError ? (
                 <>
                   <AppText tone="danger">{completionError}</AppText>
@@ -130,9 +130,9 @@ export function MissionShell({
               ) : (
                 <AppText tone="muted">Mission complete. Checking you in…</AppText>
               )}
-            </View>
+            </ClaySurface>
           ) : panel === 'swap' ? (
-            <View style={styles.panel}>
+            <ClaySurface style={styles.panel}>
               <AppText variant="label" tone="muted">
                 Do a different mission instead
               </AppText>
@@ -146,16 +146,16 @@ export function MissionShell({
                       setPanel('none');
                       onSwap(option);
                     }}
-                    style={styles.swapChip}>
-                    <Icon name={MISSIONS[option].icon} size={22} color={colors.accent} />
+                    style={[styles.swapChip, clayStyle(MISSION_TINTS[option], 'sm')]}>
+                    <Icon name={MISSIONS[option].icon} size={22} color={colors.onClay} />
                     <AppText variant="label">{MISSIONS[option].label}</AppText>
                   </PressableScale>
                 ))}
               </View>
               <Button title="Cancel" variant="ghost" onPress={() => setPanel('none')} />
-            </View>
+            </ClaySurface>
           ) : panel === 'backup' ? (
-            <View style={styles.panel}>
+            <ClaySurface style={styles.panel}>
               <TextField
                 label={`Unwell or injured? Type “${BACKUP_PHRASE}”`}
                 icon="keyboard"
@@ -172,7 +172,7 @@ export function MissionShell({
                 onPress={() => onComplete('backup')}
               />
               <Button title="Cancel" variant="ghost" onPress={() => setPanel('none')} />
-            </View>
+            </ClaySurface>
           ) : (
             <View style={styles.footerLinks}>
               {others.length > 0 ? (
@@ -190,10 +190,13 @@ export function MissionShell({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.ringBackground,
+    backgroundColor: colors.background,
   },
   content: {
     flexGrow: 1,
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
     padding: spacing.xl,
     gap: spacing.lg,
   },
@@ -209,23 +212,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + spacing.xxs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceRaised,
-  },
-  pillRinging: {
-    backgroundColor: colors.dangerSoft,
+    paddingHorizontal: spacing.md + spacing.xxs,
+    paddingVertical: spacing.sm,
   },
   pillText: {
     fontFamily: fonts.bold,
+    color: colors.onClay,
   },
   live: {
     flexGrow: 1,
     minHeight: 280,
   },
   progress: {
-    gap: spacing.sm,
+    gap: spacing.md - 2,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg + 2,
   },
   progressHeader: {
     flexDirection: 'row',
@@ -233,6 +234,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tabular: {
+    fontSize: 28,
+    lineHeight: 32,
     fontVariant: ['tabular-nums'],
   },
   status: {
@@ -240,11 +243,7 @@ const styles = StyleSheet.create({
   },
   panel: {
     gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    padding: spacing.lg + spacing.xxs,
   },
   swapRow: {
     flexDirection: 'row',
@@ -256,11 +255,10 @@ const styles = StyleSheet.create({
     flexBasis: '30%',
     alignItems: 'center',
     gap: spacing.xs,
+    minHeight: 72,
+    justifyContent: 'center',
     paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceRaised,
+    borderRadius: 24,
   },
   footerLinks: {
     gap: spacing.xs,

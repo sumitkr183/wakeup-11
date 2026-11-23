@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { IconCircle } from '@/components/ui/icon-circle';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { colors, fonts, MIN_TOUCH_TARGET, radius, shadows, spacing } from '@/constants/theme';
+import { clay, clayShadow, colors, fonts, MIN_TOUCH_TARGET, radius, spacing } from '@/constants/theme';
 import { scheduleTestAlarm } from '@/features/alarm/scheduler';
 import { useAlarmPermission } from '@/features/alarm/use-alarm-permission';
 import { leaveTeam } from '@/features/auth/api';
@@ -46,8 +46,8 @@ export function HomeHeader({ greeting, title, accessory }: HomeHeaderProps) {
 export function StreakChip({ streak }: { streak: number }) {
   return (
     <View style={styles.streak} accessibilityLabel={`${streak} wake-ups in a row`}>
-      <Icon name="flame" size={16} color={colors.accent} />
-      <AppText variant="label" tone="accent">
+      <Icon name="flame" size={18} color={colors.onClay} />
+      <AppText variant="label" style={styles.streakText}>
         {streak} in a row
       </AppText>
     </View>
@@ -109,12 +109,12 @@ export function AlarmPermissionBanner() {
   if (permission === undefined || permission === 'granted') return null;
 
   return (
-    <Card highlighted style={styles.banner}>
+    <Card variant="pink" style={styles.banner}>
       <View style={styles.bannerHeader}>
-        <IconCircle name="bellOff" />
+        <IconCircle name="bellOff" variant="card" />
         <View style={styles.bannerText}>
           <AppText variant="heading">Alarms are off on this phone</AppText>
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption">
             Allow alarms so wake-ups can ring here. Until then, your admin sees you as not ready.
           </AppText>
         </View>
@@ -161,18 +161,22 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
   },
   greeting: {
-    fontFamily: fonts.body,
+    fontFamily: fonts.medium,
+    fontSize: 15,
   },
   streak: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + spacing.xxs,
-    height: 36,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
-    backgroundColor: colors.accentSoft,
+    height: 42,
+    paddingHorizontal: spacing.md + spacing.xxs,
+    borderRadius: 21,
+    backgroundColor: clay.yellow,
+    boxShadow: clayShadow('yellow', 'sm'),
+  },
+  streakText: {
+    fontSize: 15,
+    color: colors.onClay,
   },
   fab: {
     position: 'absolute',
@@ -183,8 +187,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 32,
-    backgroundColor: colors.accent,
-    ...shadows.glow,
+    backgroundColor: colors.peach,
+    boxShadow: clayShadow('peach'),
   },
   leave: {
     minHeight: MIN_TOUCH_TARGET,

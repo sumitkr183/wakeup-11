@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { IconCircle } from '@/components/ui/icon-circle';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { colors, spacing } from '@/constants/theme';
+import { clay, clayShadow, colors, fonts, spacing } from '@/constants/theme';
 import { CallButton } from '@/features/team/call-button';
 
 import { useWakeupStatus } from './api';
@@ -23,17 +23,17 @@ type MemberStatusRowProps = {
 
 export function MemberStatusRow({ name, state, phone }: MemberStatusRowProps) {
   return (
-    <Card style={[styles.row, state.needsCall && styles.rowNeedsCall]}>
+    <Card elevation="sm" rounded={26} style={styles.row}>
       <View>
-        <Avatar name={name} />
+        <Avatar name={name} size={46} />
         {state.isDone ? (
           <View style={styles.doneDot}>
-            <Icon name="check" size={14} color={colors.success} />
+            <Icon name="check" size={14} color={colors.onClay} />
           </View>
         ) : null}
       </View>
       <View style={styles.rowText}>
-        <AppText variant="heading" numberOfLines={1}>
+        <AppText variant="heading" numberOfLines={1} style={styles.name}>
           {name}
         </AppText>
         <AppText variant="caption" tone={state.tone}>
@@ -66,7 +66,7 @@ export function TeamStatusCard({ wakeupId, userId }: { wakeupId: string; userId?
       onPress={() => router.push({ pathname: '/wakeups/[id]', params: { id: wakeupId } })}>
       <Card style={styles.card}>
         <View style={styles.cardTop}>
-          <IconCircle name="people" size={40} color={colors.success} backgroundColor={colors.successSoft} />
+          <IconCircle name="people" size={40} variant="mint" />
           <View style={styles.cardTitle}>
             <AppText variant="heading">Team status</AppText>
             <AppText variant="caption" tone="muted">
@@ -76,7 +76,7 @@ export function TeamStatusCard({ wakeupId, userId }: { wakeupId: string; userId?
           <Icon name="chevronRight" size={16} color={colors.textSubtle} />
         </View>
         <ProgressBar value={awake} total={total} />
-        <AppText variant="label">
+        <AppText variant="label" style={styles.count}>
           <AppText variant="label" tone="success">
             {awake}
           </AppText>
@@ -96,9 +96,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md + spacing.xxs,
   },
-  rowNeedsCall: {
-    borderColor: 'rgba(255, 178, 36, 0.35)',
+  name: {
+    fontSize: 16,
   },
   rowText: {
     flex: 1,
@@ -109,9 +110,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -4,
     bottom: -4,
-    borderRadius: 10,
-    padding: 1,
-    backgroundColor: colors.surface,
+    borderRadius: 11,
+    padding: 3,
+    backgroundColor: clay.mint,
+    boxShadow: clayShadow('mint', 'sm'),
   },
   card: {
     gap: spacing.md,
@@ -125,5 +127,8 @@ const styles = StyleSheet.create({
   cardTitle: {
     flex: 1,
     gap: spacing.xxs,
+  },
+  count: {
+    fontFamily: fonts.bold,
   },
 });

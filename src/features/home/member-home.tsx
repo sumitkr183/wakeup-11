@@ -6,10 +6,11 @@ import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { IconCircle } from '@/components/ui/icon-circle';
+import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
 import { ErrorView, LoadingView } from '@/components/ui/status-view';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { clay, colors, fonts, peachInsetShadow, radius, spacing, type ClayColor } from '@/constants/theme';
 import { useAlarmPermission } from '@/features/alarm/use-alarm-permission';
 import type { Profile } from '@/features/auth/session-provider';
 import { useTeamStreaks } from '@/features/friends/api';
@@ -23,6 +24,9 @@ import { formatCountdown, formatDay, getGreeting, splitTime } from '@/lib/format
 
 import { SpotCameraView } from '../../../modules/wakeup-missions';
 import { AlarmPermissionBanner, HomeHeader, StreakChip, TestAlarmButton } from './shared';
+
+/** Clay tile colours for the alarm rows, in turn. */
+const ROW_TINTS: readonly ClayColor[] = ['lilac', 'sky', 'pink'];
 
 export function MemberHome({ profile }: { profile: Profile }) {
   const wakeups = usePendingWakeups();
@@ -70,11 +74,11 @@ export function MemberHome({ profile }: { profile: Profile }) {
 
       {wakeups.data.length > 0 ? (
         <Appear index={3} style={styles.list}>
-          <AppText variant="overline" tone="muted">
+          <AppText variant="overline" tone="muted" style={styles.overline}>
             All alarms
           </AppText>
-          {wakeups.data.map((wakeup) => (
-            <AlarmRow key={wakeup.id} wakeup={wakeup} now={now} />
+          {wakeups.data.map((wakeup, index) => (
+            <AlarmRow key={wakeup.id} wakeup={wakeup} now={now} tint={ROW_TINTS[index % ROW_TINTS.length]} />
           ))}
         </Appear>
       ) : null}
@@ -101,14 +105,14 @@ function NextAlarmCard({ wakeup, now, teammates }: { wakeup: PendingWakeup; now:
   const teamLine = teammates > 0 ? ` · with ${teammates} ${teammates === 1 ? 'teammate' : 'teammates'}` : '';
 
   return (
-    <View style={styles.next}>
+    <ClaySurface variant="peach" rounded={radius.xl} style={styles.next}>
       <View style={styles.nextTop}>
         <AppText variant="overline" tone="onAccent">
           {isRinging ? 'Ringing now' : 'Next alarm'}
         </AppText>
         {isRinging ? null : (
           <View style={styles.countdown}>
-            <AppText variant="label" tone="accent">
+            <AppText variant="label" tone="onAccent">
               Rings {formatCountdown(ringAt, now)}
             </AppText>
           </View>
@@ -158,8 +162,8 @@ function NextAlarmCard({ wakeup, now, teammates }: { wakeup: PendingWakeup; now:
                 ? router.push({ pathname: '/ring/[id]', params: { id: wakeup.id } })
                 : markAwake.mutate({ wakeupId: wakeup.id, method: 'button' })
             }
-            style={styles.darkButton}>
-            <AppText variant="heading" tone="accent">
+            style={[styles.darkButton, clayStyle('card')]}>
+            <AppText style={styles.darkButtonText}>
               {mission ? 'Do the mission' : 'I’m awake'}
             </AppText>
           </PressableScale>
@@ -181,11 +185,11 @@ function NextAlarmCard({ wakeup, now, teammates }: { wakeup: PendingWakeup; now:
           </AppText>
         </View>
       )}
-    </View>
+    </ClaySurface>
   );
 }
 
-function AlarmRow({ wakeup, now }: { wakeup: PendingWakeup; now: Date }) {
+function AlarmRow({ wakeup, now, tint }: { wakeup: PendingWakeup; now: Date; tint: ClayColor }) {
   const ringAt = new Date(wakeup.ring_at);
   const { time, period } = splitTime(ringAt);
   const mission = wakeup.mission === 'none' ? null : wakeup.mission;
@@ -195,12 +199,14 @@ function AlarmRow({ wakeup, now }: { wakeup: PendingWakeup; now: Date }) {
   );
 
   return (
-    <View
+    <ClaySurface
+      elevation="sm"
+      rounded={26}
       style={styles.row}
       accessible
       accessibilityLabel={`${time} ${period}, ${detail}. ${isSet ? 'Alarm set' : 'Alarm not set yet'}`}>
-      <View style={styles.tile}>
-        <Icon name={mission ? MISSIONS[mission].icon : 'alarm'} size={22} color={colors.accent} />
+      <View style={[styles.tile, { backgroundColor: clay[tint] }]}>
+        <Icon name={mission ? MISSIONS[mission].icon : 'alarm'} size={22} color={colors.onClay} />
       </View>
       <View style={styles.rowText}>
         <View style={styles.rowTime}>
@@ -216,14 +222,14 @@ function AlarmRow({ wakeup, now }: { wakeup: PendingWakeup; now: Date }) {
         </AppText>
       </View>
       <Icon name={isSet ? 'check' : 'hourglass'} size={20} color={isSet ? colors.success : colors.textSubtle} />
-    </View>
+    </ClaySurface>
   );
 }
 
 function NoAlarmsCard() {
   return (
     <Card style={styles.emptyCard}>
-      <IconCircle name="moon" size={64} color={colors.textMuted} backgroundColor={colors.surfaceRaised} />
+      <IconCircle name="moon" size={64} variant="lilac" />
       <View style={styles.emptyText}>
         <AppText variant="title" style={styles.center}>
           No alarms yet
@@ -242,7 +248,7 @@ function PhotoSpotReminder() {
       accessibilityRole="button"
       accessibilityHint="Opens the camera to save your photo spot"
       onPress={() => router.push('/photo-spot')}>
-      <Card highlighted style={styles.reminder}>
+      <Card variant="yellow" style={styles.reminder}>
         <IconCircle name="photo" />
         <View style={styles.flex}>
           <AppText variant="heading">Save your photo spot</AppText>
@@ -267,10 +273,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
   },
   next: {
-    gap: spacing.md,
-    padding: spacing.lg + spacing.xxs,
-    borderRadius: 24,
-    backgroundColor: colors.accent,
+    gap: spacing.md - 2,
+    padding: spacing.lg + spacing.xs,
   },
   nextTop: {
     flexDirection: 'row',
@@ -282,7 +286,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
-    backgroundColor: colors.onAccent,
+    backgroundColor: colors.accentSoft,
+    boxShadow: peachInsetShadow,
   },
   nextTime: {
     flexDirection: 'row',
@@ -308,11 +313,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   darkButton: {
-    minHeight: 56,
+    minHeight: 60,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
-    backgroundColor: colors.onAccent,
+  },
+  darkButtonText: {
+    fontFamily: fonts.display,
+    fontSize: 19,
+    color: colors.onAccent,
+  },
+  overline: {
+    paddingHorizontal: spacing.xs + spacing.xxs,
   },
   list: {
     gap: spacing.md - spacing.xxs,
@@ -321,18 +333,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md + spacing.xxs,
-    paddingVertical: spacing.md + spacing.xxs,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md + spacing.xxs,
   },
   tile: {
-    width: 44,
-    height: 44,
+    width: 50,
+    height: 50,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.tile,
+    borderRadius: 18,
+    boxShadow:
+      '4px 5px 10px rgba(110,92,180,0.18), inset -3px -3px 6px rgba(0,0,0,0.08), inset 3px 3px 6px rgba(255,255,255,0.8)',
   },
   rowText: {
     flex: 1,
@@ -345,8 +356,8 @@ const styles = StyleSheet.create({
   },
   rowClock: {
     fontFamily: fonts.display,
-    fontSize: 26,
-    lineHeight: 30,
+    fontSize: 22,
+    lineHeight: 26,
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { colors, radius, spacing } from '@/constants/theme';
+import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
+import { colors, insetShadow, radius, spacing } from '@/constants/theme';
 import type { MissionLevel } from '@/lib/database.types';
 
 import { PoseCameraView, type PoseEvent, type PoseLandmark } from '../../../modules/wakeup-missions';
@@ -83,22 +84,24 @@ export function DanceMission({ target, level, onProgress, ...shell }: Props) {
       status={status.text}
       statusTone={status.tone}>
       <SensorGate kind="camera">
-        <View style={styles.camera} onLayout={(event: LayoutChangeEvent) => setBox(event.nativeEvent.layout)}>
-          {PoseCameraView ? (
-            <PoseCameraView
-              style={StyleSheet.absoluteFill}
-              active={!state.done}
-              onPose={handlePose}
-              onCameraError={({ nativeEvent }) => setCameraError(nativeEvent.message)}
-            />
-          ) : null}
-          {pose ? <Skeleton pose={pose} box={box} /> : null}
-          <View style={styles.badge}>
-            <AppText variant="caption" tone="muted">
-              Camera stays on your phone
-            </AppText>
+        <ClaySurface rounded={40} style={styles.frame}>
+          <View style={styles.camera} onLayout={(event: LayoutChangeEvent) => setBox(event.nativeEvent.layout)}>
+            {PoseCameraView ? (
+              <PoseCameraView
+                style={StyleSheet.absoluteFill}
+                active={!state.done}
+                onPose={handlePose}
+                onCameraError={({ nativeEvent }) => setCameraError(nativeEvent.message)}
+              />
+            ) : null}
+            {pose ? <Skeleton pose={pose} box={box} /> : null}
+            <View style={[styles.badge, clayStyle('card', 'sm')]}>
+              <AppText variant="caption" tone="muted" style={styles.badgeText}>
+                Camera stays on your phone
+              </AppText>
+            </View>
           </View>
-        </View>
+        </ClaySurface>
       </SensorGate>
     </MissionShell>
   );
@@ -130,30 +133,35 @@ function Skeleton({ pose, box }: { pose: PoseEvent; box: { width: number; height
 const DOT = 12;
 
 const styles = StyleSheet.create({
+  frame: {
+    flex: 1,
+    minHeight: 340,
+    padding: spacing.md + spacing.xxs,
+  },
   camera: {
     flex: 1,
-    minHeight: 320,
-    borderRadius: radius.xl,
+    borderRadius: 30,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
+    boxShadow: insetShadow,
   },
   badge: {
     position: 'absolute',
     top: spacing.md,
     left: spacing.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + spacing.xxs,
     borderRadius: radius.sm,
-    backgroundColor: 'rgba(5, 7, 15, 0.7)',
+  },
+  badgeText: {
+    fontSize: 12,
   },
   dot: {
     position: 'absolute',
     width: DOT,
     height: DOT,
     borderRadius: DOT / 2,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.peach,
     borderWidth: 2,
     borderColor: colors.onAccent,
   },

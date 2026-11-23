@@ -3,10 +3,12 @@ import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 
 import WakeupAlarm from '../../../modules/wakeup-alarm';
+import { clearCheckIns, flushCheckIns, queuedCheckInIds } from './check-in-outbox';
 import {
   ALARM_CHANNEL_ID,
   ALARM_ID_PREFIX,
   ALARM_TITLE,
+  MAX_NOTIFICATION_ALARMS,
   RE_RING_OFFSETS_MINUTES,
   TEST_ALARM_ID,
   TEST_WAKEUP_ID,
@@ -91,16 +93,27 @@ async function cancelLegacyNotificationAlarms(): Promise<void> {
  * reports which wake-ups now have an alarm on this phone.
  */
 async function reconcileAlarms(): Promise<void> {
-  const permission = await Notifications.getPermissionsAsync();
-  if (!permission.granted) return;
-  await ensureNotificationChannels();
+  // Without notification permission a scheduled notification never shows, but
+  // the native Android alarm still rings (sound, vibration, ring screen), so
+  // only the notification backend needs it.
+  if (!usesNativeAlarms) {
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted) return;
+  }
+  await ensureNotificationChannels().catch(() => undefined);
+
+  // Send check-ins made offline first, so their wake-ups drop off the list below.
+  await flushCheckIns();
 
   const { data: wakeups, error } = await supabase.rpc('my_pending_wakeups');
   if (error) throw error;
 
+  // Checked in on this phone but not on the server yet: don't ring again.
+  const checkedInHere = queuedCheckInIds();
   const now = Date.now();
-  const planned = new Map<string, PlannedAlarm>();
+  let planned = new Map<string, PlannedAlarm>();
   for (const wakeup of wakeups) {
+    if (checkedInHere.has(wakeup.id)) continue;
     const ringAt = Date.parse(wakeup.ring_at);
     RE_RING_OFFSETS_MINUTES.forEach((offset, index) => {
       const fireAt = ringAt + offset * MINUTE;
@@ -108,6 +121,11 @@ async function reconcileAlarms(): Promise<void> {
         planned.set(alarmId(wakeup.id, index), { wakeupId: wakeup.id, fireAt, message: wakeup.message });
       }
     });
+  }
+
+  if (!usesNativeAlarms && planned.size > MAX_NOTIFICATION_ALARMS) {
+    // iOS drops anything past 64 pending notifications; keep the soonest.
+    planned = new Map([...planned].sort(([, a], [, b]) => a.fireAt - b.fireAt).slice(0, MAX_NOTIFICATION_ALARMS));
   }
 
   const existing = new Set(await scheduledAlarmIds());
@@ -186,6 +204,7 @@ export async function silenceWakeup(wakeupId: string): Promise<void> {
 /** Used on sign-out: this phone must stop ringing for the old account. */
 export async function cancelAllAlarms(): Promise<void> {
   WakeupAlarm?.stopRinging();
+  clearCheckIns();
   const ids = await scheduledAlarmIds();
   await Promise.all([...ids.map((id) => backend.cancel(id)), backend.cancel(TEST_ALARM_ID), cancelLegacyNotificationAlarms()]);
 }

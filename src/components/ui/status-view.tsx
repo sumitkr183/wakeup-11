@@ -24,7 +24,7 @@ type ErrorViewProps = {
 export function ErrorView({ error, onRetry }: ErrorViewProps) {
   return (
     <View style={styles.center}>
-      <IconCircle name="warning" size={64} color={colors.danger} backgroundColor={colors.dangerSoft} />
+      <IconCircle name="warning" size={64} variant="pink" />
       <AppText variant="title" style={styles.centerText}>
         Couldn’t load this
       </AppText>
@@ -50,7 +50,7 @@ export function InlineError({ error, onRetry }: ErrorViewProps) {
   return (
     <Card>
       <View style={styles.inlineHeader}>
-        <IconCircle name="warning" size={36} color={colors.danger} backgroundColor={colors.dangerSoft} />
+        <IconCircle name="warning" size={36} variant="pink" />
         <AppText variant="heading" style={styles.flex}>
           Couldn’t load this
         </AppText>

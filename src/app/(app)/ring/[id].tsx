@@ -1,75 +1,91 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
-import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+  BackHandler,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, { useReducedMotion, ZoomIn } from "react-native-reanimated";
 
-import { Appear } from '@/components/ui/appear';
-import { AppText } from '@/components/ui/app-text';
-import { Button } from '@/components/ui/button';
-import { Icon, type IconName } from '@/components/ui/icon';
-import { IconCircle } from '@/components/ui/icon-circle';
-import { PressableScale } from '@/components/ui/pressable-scale';
-import { Screen } from '@/components/ui/screen';
-import { colors, fonts, gradients, radius, spacing } from '@/constants/theme';
-import { DEFAULT_ALARM_BODY, TEST_WAKEUP_ID } from '@/features/alarm/constants';
-import { silenceWakeup } from '@/features/alarm/scheduler';
-import { useAlarmSound } from '@/features/alarm/use-alarm-sound';
-import { useProfile } from '@/features/auth/session-provider';
-import { MissionRunner } from '@/features/missions/mission-runner';
+import { AppText } from "@/components/ui/app-text";
+import { Appear } from "@/components/ui/appear";
+import { Button } from "@/components/ui/button";
+import { ClaySurface, clayStyle } from "@/components/ui/clay-surface";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { IconCircle } from "@/components/ui/icon-circle";
+import { PressableScale } from "@/components/ui/pressable-scale";
+import { Screen } from "@/components/ui/screen";
+import { colors, fonts, radius, spacing } from "@/constants/theme";
+import { queuedCheckInIds } from "@/features/alarm/check-in-outbox";
+import { DEFAULT_ALARM_BODY, TEST_WAKEUP_ID } from "@/features/alarm/constants";
+import { silenceWakeup } from "@/features/alarm/scheduler";
+import { useAlarmSound } from "@/features/alarm/use-alarm-sound";
+import { useProfile } from "@/features/auth/session-provider";
+import { MissionRunner } from "@/features/missions/mission-runner";
 import {
   ACTIVE_MISSIONS,
   BACKUP_PHRASE,
   isMissionAvailable,
-  missionTarget,
   MISSIONS,
+  missionTarget,
   playableMission,
   unavailableReason,
   type ActiveMission,
-} from '@/features/missions/missions';
-import { useMarkAwake, usePendingWakeups, useWakeup, useWakeupStatus } from '@/features/wakeups/api';
-import { WakeDone } from '@/features/wakeups/wake-done';
-import { useNow } from '@/hooks/use-now';
-import type { AwakeMethod, MissionLevel, WakeMission } from '@/lib/database.types';
-import { getErrorMessage } from '@/lib/errors';
-import { formatLongDate, splitTime } from '@/lib/format';
+} from "@/features/missions/missions";
+import {
+  useMarkAwake,
+  usePendingWakeups,
+  useWakeup,
+  useWakeupStatus,
+} from "@/features/wakeups/api";
+import { WakeDone } from "@/features/wakeups/wake-done";
+import { useNow } from "@/hooks/use-now";
+import type {
+  AwakeMethod,
+  MissionLevel,
+  WakeMission,
+} from "@/lib/database.types";
+import { getErrorMessage } from "@/lib/errors";
+import { formatLongDate, splitTime } from "@/lib/format";
 
-import WakeupAlarm from '../../../../modules/wakeup-alarm';
+import WakeupAlarm from "../../../../modules/wakeup-alarm";
 
 /** The big button on the ring screen. */
 const START_LABEL: Record<ActiveMission, string> = {
-  dance: 'Start dancing',
-  sing: 'Start singing',
-  shake: 'Start shaking',
-  squats: 'Start squats',
-  math: 'Start solving',
-  photo: 'Find my spot',
+  dance: "Start dancing",
+  sing: "Start singing",
+  shake: "Start shaking",
+  squats: "Start squats",
+  math: "Start solving",
+  photo: "Find my spot",
 };
 
 /** "Swap to singing" */
 const SWAP_LABEL: Record<ActiveMission, string> = {
-  dance: 'dancing',
-  sing: 'singing',
-  shake: 'shaking',
-  squats: 'squats',
-  math: 'math',
-  photo: 'the photo mission',
+  dance: "dancing",
+  sing: "singing",
+  shake: "shaking",
+  squats: "squats",
+  math: "math",
+  photo: "the photo mission",
 };
 
 /** The usual fallback when someone can't do the set mission. */
 const PREFERRED_SWAP: Record<ActiveMission, ActiveMission> = {
-  dance: 'sing',
-  sing: 'shake',
-  shake: 'math',
-  squats: 'shake',
-  math: 'shake',
-  photo: 'math',
+  dance: "sing",
+  sing: "shake",
+  shake: "math",
+  squats: "shake",
+  math: "shake",
+  photo: "math",
 };
 
 function closeRingScreen() {
   if (router.canGoBack()) {
     router.back();
   } else {
-    router.replace('/');
+    router.replace("/");
   }
 }
 
@@ -83,7 +99,9 @@ export default function RingScreen() {
   const pending = usePendingWakeups();
   const markAwake = useMarkAwake();
   const [testDone, setTestDone] = useState(false);
-  const [testMission, setTestMission] = useState<WakeMission>(() => playableMission('dance'));
+  const [testMission, setTestMission] = useState<WakeMission>(() =>
+    playableMission("dance"),
+  );
   const [inMission, setInMission] = useState(false);
   const [swappedTo, setSwappedTo] = useState<ActiveMission | null>(null);
   const [startWithBackup, setStartWithBackup] = useState(false);
@@ -91,21 +109,42 @@ export default function RingScreen() {
   const [missionIdle, setMissionIdle] = useState(false);
   const [method, setMethod] = useState<AwakeMethod | null>(null);
   const now = useNow(1_000);
+  // 92 on most phones; smaller on narrow ones so the time stays on one line.
+  const { width: windowWidth } = useWindowDimensions();
+  const clockSize = Math.round(Math.min(92, windowWidth * 0.23));
 
   const cached = pending.data?.find((item) => item.id === id);
-  const mission: WakeMission = isTest ? testMission : (wakeup.data?.mission ?? cached?.mission ?? 'none');
-  const level: MissionLevel = isTest ? 'easy' : (wakeup.data?.mission_level ?? cached?.mission_level ?? 'normal');
-  const isMissionKnown = isTest || wakeup.data !== undefined || cached !== undefined || wakeup.isError;
+  const mission: WakeMission = isTest
+    ? testMission
+    : (wakeup.data?.mission ?? cached?.mission ?? "none");
+  const level: MissionLevel = isTest
+    ? "easy"
+    : (wakeup.data?.mission_level ?? cached?.mission_level ?? "normal");
+  const isMissionKnown =
+    isTest ||
+    wakeup.data !== undefined ||
+    cached !== undefined ||
+    wakeup.isError;
   const ringAtText = wakeup.data?.ring_at ?? cached?.ring_at;
 
-  const isCancelled = Boolean(wakeup.data?.cancelled_at) || (wakeup.isSuccess && wakeup.data === null);
-  const awakeAt = markAwake.data ?? null;
-  const isDone = isTest ? testDone : awakeAt !== null || isCancelled;
+  const isCancelled =
+    Boolean(wakeup.data?.cancelled_at) ||
+    (wakeup.isSuccess && wakeup.data === null);
+  // Already checked in on this phone (offline) before this screen opened.
+  const [checkedInEarlier] = useState(
+    () => !isTest && queuedCheckInIds().has(id),
+  );
+  const awakeAt = markAwake.data?.awakeAt ?? null;
+  const isDone = isTest
+    ? testDone
+    : awakeAt !== null || isCancelled || checkedInEarlier;
+  const isOfflineCheckIn =
+    markAwake.data?.synced === false || (checkedInEarlier && !markAwake.data);
 
   // During a mission the alarm goes quiet, and rings again whenever the mission stalls.
   useAlarmSound(!isDone && (!inMission || missionIdle), id);
 
-  // The phone's scheduled re-rings (+3/+6/+9 min) would also start the native
+  // The phone's scheduled re-rings (every 5 min) would also start the native
   // alarm mid-mission; keep it quiet while the member is making progress.
   useEffect(() => {
     if (isDone || !inMission || missionIdle || !WakeupAlarm) return;
@@ -119,13 +158,16 @@ export default function RingScreen() {
   // Block the Android back button while ringing: the way out is the mission.
   useEffect(() => {
     if (isDone) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => true,
+    );
     return () => subscription.remove();
   }, [isDone]);
 
   useEffect(() => {
-    if (isCancelled) void silenceWakeup(id);
-  }, [id, isCancelled]);
+    if (isCancelled || checkedInEarlier) void silenceWakeup(id);
+  }, [checkedInEarlier, id, isCancelled]);
 
   const { mutate: sendCheckIn } = markAwake;
   const finish = useCallback(
@@ -151,10 +193,13 @@ export default function RingScreen() {
   if (isDone) {
     if (isCancelled && !isTest) {
       return (
-        <Screen backgroundColor={colors.ringBackground} footer={<Button title="Done" onPress={closeRingScreen} />}>
+        <Screen
+          backgroundColor={colors.ringBackground}
+          footer={<Button title="Done" onPress={closeRingScreen} />}
+        >
           <View style={styles.center}>
             <Animated.View entering={ZoomIn.springify().damping(14)}>
-              <IconCircle name="moon" size={96} color={colors.textMuted} backgroundColor={colors.surfaceRaised} />
+              <IconCircle name="moon" size={96} variant="lilac" />
             </Animated.View>
             <Appear index={1} style={styles.doneText}>
               <AppText variant="largeTitle" style={styles.centerText}>
@@ -176,6 +221,7 @@ export default function RingScreen() {
         userId={profile.id}
         ringAt={ringAtText ? new Date(ringAtText) : null}
         awakeAt={awakeAt}
+        pendingSync={isOfflineCheckIn}
         method={method}
         level={level}
         onDone={closeRingScreen}
@@ -183,7 +229,8 @@ export default function RingScreen() {
     );
   }
 
-  const playable = mission === 'none' ? null : (swappedTo ?? playableMission(mission));
+  const playable =
+    mission === "none" ? null : (swappedTo ?? playableMission(mission));
 
   if (inMission && playable) {
     return (
@@ -192,7 +239,9 @@ export default function RingScreen() {
         level={level}
         startWithBackup={startWithBackup}
         completing={markAwake.isPending}
-        completionError={markAwake.error ? getErrorMessage(markAwake.error) : null}
+        completionError={
+          markAwake.error ? getErrorMessage(markAwake.error) : null
+        }
         onRetryCompletion={() => {
           if (method) sendCheckIn({ wakeupId: id, method });
         }}
@@ -204,8 +253,9 @@ export default function RingScreen() {
   }
 
   const swapOption = playable ? pickSwap(playable) : null;
-  const message = isTest ? 'Test alarm' : wakeup.data?.message || '';
-  const reason = mission !== 'none' && !swappedTo ? unavailableReason(mission) : null;
+  const message = isTest ? "Test alarm" : wakeup.data?.message || "";
+  const reason =
+    mission !== "none" && !swappedTo ? unavailableReason(mission) : null;
   const { time, period } = splitTime(now);
 
   const start = (withBackup: boolean) => {
@@ -225,8 +275,14 @@ export default function RingScreen() {
           ) : null}
           {playable ? (
             <>
-              <PressableScale accessibilityRole="button" onPress={() => start(false)} style={styles.startButton}>
-                <AppText style={styles.startText}>{START_LABEL[playable]}</AppText>
+              <PressableScale
+                accessibilityRole="button"
+                onPress={() => start(false)}
+                style={[styles.startButton, clayStyle("peach")]}
+              >
+                <AppText style={styles.startText}>
+                  {START_LABEL[playable]}
+                </AppText>
                 <Icon name="arrowRight" size={22} color={colors.onAccent} />
               </PressableScale>
               {swapOption ? (
@@ -243,13 +299,18 @@ export default function RingScreen() {
                 onPress={() => setShowHelp((value) => !value)}
               />
               {showHelp ? (
-                <View style={styles.help}>
+                <ClaySurface variant="yellow" rounded={radius.lg} style={styles.help}>
                   <AppText variant="caption" style={styles.helpText}>
-                    Unwell or injured? Type the backup phrase “{BACKUP_PHRASE}” to stop it.{' '}
-                    {isTest ? '' : 'Your team will see you used the backup.'}
+                    Unwell or injured? Type the backup phrase “{BACKUP_PHRASE}”
+                    to stop it.{" "}
+                    {isTest ? "" : "Your team will see you used the backup."}
                   </AppText>
-                  <Button title="Type the backup phrase" variant="secondary" onPress={() => start(true)} />
-                </View>
+                  <Button
+                    title="Type the backup phrase"
+                    variant="secondary"
+                    onPress={() => start(true)}
+                  />
+                </ClaySurface>
               ) : null}
             </>
           ) : (
@@ -258,35 +319,52 @@ export default function RingScreen() {
               icon="sunrise"
               size="large"
               loading={markAwake.isPending || !isMissionKnown}
-              onPress={() => finish('button')}
+              onPress={() => finish("button")}
             />
           )}
           {markAwake.isError ? (
             // Offline escape hatch: stop the noise even if the check-in can't reach the server.
-            <Button title="Stop alarm without checking in" variant="ghost" onPress={stopWithoutCheckIn} />
+            <Button
+              title="Stop alarm without checking in"
+              variant="ghost"
+              onPress={stopWithoutCheckIn}
+            />
           ) : null}
           {isTest ? (
-            <AppText variant="caption" tone="subtle" style={styles.centerText}>
+            <AppText variant="caption" tone="muted" style={styles.centerText}>
               This is only a test. Nobody is notified.
             </AppText>
           ) : null}
         </>
-      }>
-      <View style={[styles.center, styles.glow]}>
-        <AppText variant="overline" tone="accent" style={styles.greeting}>
-          Good morning, {firstName}
-        </AppText>
+      }
+    >
+      <View style={styles.center}>
+        <ClaySurface
+          variant="pink"
+          elevation="sm"
+          rounded={radius.pill}
+          style={styles.greetingChip}
+        >
+          <AppText variant="overline" style={styles.greeting}>
+            Good morning, {firstName}
+          </AppText>
+        </ClaySurface>
         <View style={styles.timeRow}>
-          <AppText accessibilityRole="header" style={styles.time}>
+          <AppText
+            accessibilityRole="header"
+            style={[styles.time, { fontSize: clockSize, lineHeight: clockSize * 1.09 }]}
+          >
             {time}
           </AppText>
           {period ? <AppText style={styles.period}>{period}</AppText> : null}
         </View>
-        <AppText tone="muted">{formatLongDate(now)}</AppText>
+        <AppText tone="muted" style={styles.date}>
+          {formatLongDate(now)}
+        </AppText>
 
-        <RingingIcon icon={playable ? MISSIONS[playable].icon : 'alarm'} />
+        <RingingIcon icon={playable ? MISSIONS[playable].icon : "alarm"} />
 
-        <View style={styles.missionCard}>
+        <ClaySurface rounded={32} style={styles.missionCard}>
           {message ? (
             <AppText variant="label" tone="muted" style={styles.centerText}>
               {message}
@@ -296,29 +374,33 @@ export default function RingScreen() {
             {playable
               ? MISSIONS[playable].instruction(missionTarget(playable, level))
               : message
-                ? 'Time to get up'
+                ? "Time to get up"
                 : DEFAULT_ALARM_BODY}
           </AppText>
           {playable ? (
             <AppText variant="caption" tone="muted" style={styles.centerText}>
-              {MISSIONS[playable].tips.join('  ·  ')}
+              {MISSIONS[playable].tips.join("  ·  ")}
             </AppText>
           ) : null}
           {WakeupAlarm ? (
             <View style={styles.louder}>
               <Icon name="volume" size={18} color={colors.textMuted} />
-              <View style={styles.louderTrack}>
+              <ClaySurface
+                variant="inset"
+                rounded={radius.pill}
+                style={styles.louderTrack}
+              >
                 <View style={styles.louderFill} />
-              </View>
+              </ClaySurface>
               <AppText variant="caption" tone="muted" style={styles.louderText}>
                 Louder every 30 s
               </AppText>
             </View>
           ) : null}
-        </View>
+        </ClaySurface>
 
         {reason ? (
-          <AppText variant="caption" tone="subtle" style={styles.centerText}>
+          <AppText variant="caption" tone="muted" style={styles.centerText}>
             {reason}
           </AppText>
         ) : null}
@@ -341,7 +423,11 @@ export default function RingScreen() {
 function pickSwap(current: ActiveMission): ActiveMission | null {
   const preferred = PREFERRED_SWAP[current];
   if (preferred !== current && isMissionAvailable(preferred)) return preferred;
-  return ACTIVE_MISSIONS.find((option) => option !== current && isMissionAvailable(option)) ?? null;
+  return (
+    ACTIVE_MISSIONS.find(
+      (option) => option !== current && isMissionAvailable(option),
+    ) ?? null
+  );
 }
 
 /** "Rohan is already up · 3 still asleep" */
@@ -353,17 +439,26 @@ function TeamLine({ wakeupId, userId }: { wakeupId: string; userId: string }) {
 
   const up = others.filter((member) => member.awake_at !== null);
   const asleep = others.length - up.length;
-  const first = [...up].sort((a, b) => (a.awake_at ?? '').localeCompare(b.awake_at ?? ''))[0];
+  const first = [...up].sort((a, b) =>
+    (a.awake_at ?? "").localeCompare(b.awake_at ?? ""),
+  )[0];
   const text =
     up.length === 0
       ? `Nobody is up yet · ${asleep} still asleep`
-      : `${first.display_name}${up.length > 1 ? ` and ${up.length - 1} more` : ''} ${
-          up.length > 1 ? 'are' : 'is'
+      : `${first.display_name}${up.length > 1 ? ` and ${up.length - 1} more` : ""} ${
+          up.length > 1 ? "are" : "is"
         } already up · ${asleep} still asleep`;
 
   return (
     <View style={styles.teamLine}>
-      <View style={[styles.dot, { backgroundColor: up.length > 0 ? colors.success : colors.textSubtle }]} />
+      <View
+        style={[
+          styles.dot,
+          {
+            backgroundColor: up.length > 0 ? colors.success : colors.textSubtle,
+          },
+        ]}
+      />
       <AppText variant="caption" tone="muted" style={styles.flexShrink}>
         {text}
       </AppText>
@@ -372,11 +467,20 @@ function TeamLine({ wakeupId, userId }: { wakeupId: string; userId: string }) {
 }
 
 /** On the test alarm, lets people try each mission. */
-function TestMissionPicker({ value, onChange }: { value: WakeMission; onChange: (value: WakeMission) => void }) {
-  const options: WakeMission[] = ['none', ...ACTIVE_MISSIONS.filter(isMissionAvailable)];
+function TestMissionPicker({
+  value,
+  onChange,
+}: {
+  value: WakeMission;
+  onChange: (value: WakeMission) => void;
+}) {
+  const options: WakeMission[] = [
+    "none",
+    ...ACTIVE_MISSIONS.filter(isMissionAvailable),
+  ];
   return (
     <View style={styles.testPicker}>
-      <AppText variant="overline" tone="muted">
+      <AppText variant="overline" tone="muted" style={styles.overline}>
         Try a mission
       </AppText>
       <View style={styles.testRow}>
@@ -388,9 +492,13 @@ function TestMissionPicker({ value, onChange }: { value: WakeMission; onChange: 
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => onChange(option)}
-              style={[styles.testChip, selected && styles.testChipSelected]}>
-              <AppText variant="label" tone={selected ? 'accent' : 'muted'}>
-                {option === 'none' ? 'Button' : MISSIONS[option].label}
+              style={[
+                styles.testChip,
+                clayStyle(selected ? "peach" : "card", "sm"),
+              ]}
+            >
+              <AppText variant="label" tone={selected ? "onAccent" : "muted"}>
+                {option === "none" ? "Button" : MISSIONS[option].label}
               </AppText>
             </PressableScale>
           );
@@ -400,12 +508,17 @@ function TestMissionPicker({ value, onChange }: { value: WakeMission; onChange: 
   );
 }
 
-const RING_SIZE = 168;
-const CORE_SIZE = 104;
-const SONAR_DELAYS = ['0s', '0.8s'] as const;
+const RING_SIZE = 190;
+const CORE_SIZE = 132;
+const SONAR_DELAYS = ["0s", "0.8s"] as const;
 const sonar = {
-  from: { transform: [{ scale: 0.85 }], opacity: 0.7 },
-  to: { transform: [{ scale: 1.35 }], opacity: 0 },
+  from: { transform: [{ scale: 0.8 }], opacity: 0.7 },
+  to: { transform: [{ scale: 1.45 }], opacity: 0 },
+};
+const wobble = {
+  "0%": { transform: [{ rotate: "-6deg" }, { scale: 1 }] },
+  "50%": { transform: [{ rotate: "6deg" }, { scale: 1.04 }] },
+  "100%": { transform: [{ rotate: "-6deg" }, { scale: 1 }] },
 };
 
 /** The mission icon with rings pulsing out while it rings. */
@@ -423,17 +536,30 @@ function RingingIcon({ icon }: { icon: IconName }) {
                 styles.sonar,
                 {
                   animationName: sonar,
-                  animationDuration: '1.6s',
+                  animationDuration: "1.6s",
                   animationDelay: delay,
-                  animationIterationCount: 'infinite',
-                  animationTimingFunction: 'ease-out',
+                  animationIterationCount: "infinite",
+                  animationTimingFunction: "ease-out",
                 },
               ]}
             />
           ))}
-      <View style={styles.ringIcon}>
-        <Icon name={icon} size={52} color={colors.onAccent} />
-      </View>
+      <Animated.View
+        style={[
+          styles.ringIcon,
+          clayStyle("peach"),
+          reduceMotion
+            ? null
+            : {
+                animationName: wobble,
+                animationDuration: "0.5s",
+                animationIterationCount: "infinite",
+                animationTimingFunction: "ease-in-out",
+              },
+        ]}
+      >
+        <Icon name={icon} size={56} color={colors.onAccent} />
+      </Animated.View>
     </View>
   );
 }
@@ -441,30 +567,37 @@ function RingingIcon({ icon }: { icon: IconName }) {
 const styles = StyleSheet.create({
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: spacing.lg,
   },
-  glow: {
-    experimental_backgroundImage: gradients.ringGlow,
-  },
   centerText: {
-    textAlign: 'center',
+    textAlign: "center",
   },
   flexShrink: {
     flexShrink: 1,
   },
   doneText: {
-    alignItems: 'center',
+    alignItems: "center",
     gap: spacing.sm,
   },
+  greetingChip: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
   greeting: {
-    fontSize: 14,
-    letterSpacing: 1.5,
+    color: colors.onClay,
+  },
+  date: {
+    fontFamily: fonts.medium,
+    fontSize: 17,
+  },
+  overline: {
+    paddingHorizontal: spacing.xs + spacing.xxs,
   },
   timeRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: "row",
+    alignItems: "baseline",
     gap: spacing.sm,
   },
   time: {
@@ -472,7 +605,7 @@ const styles = StyleSheet.create({
     fontSize: 92,
     lineHeight: 100,
     color: colors.text,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ["tabular-nums"],
   },
   period: {
     fontFamily: fonts.displaySemiBold,
@@ -480,47 +613,41 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   missionCard: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     gap: spacing.md - 2,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg + 2,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    padding: spacing.lg + 2,
   },
   missionTitle: {
     fontFamily: fonts.display,
     fontSize: 24,
     lineHeight: 29,
     color: colors.text,
-    textAlign: 'center',
+    textAlign: "center",
   },
   louder: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.md - 2,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    paddingTop: spacing.xs,
   },
   louderTrack: {
     flex: 1,
-    height: 6,
-    overflow: 'hidden',
-    borderRadius: 3,
-    backgroundColor: colors.borderStrong,
+    height: 12,
+    padding: 2,
+    overflow: "hidden",
   },
   louderFill: {
-    width: '70%',
-    height: '100%',
-    borderRadius: 3,
-    backgroundColor: colors.accent,
+    width: "70%",
+    height: "100%",
+    borderRadius: radius.pill,
+    backgroundColor: colors.peach,
   },
   louderText: {
     fontSize: 12,
   },
   teamLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.sm,
   },
   dot: {
@@ -530,70 +657,60 @@ const styles = StyleSheet.create({
   },
   startButton: {
     height: 72,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: spacing.md - 2,
     borderRadius: 36,
-    backgroundColor: colors.accent,
   },
   startText: {
-    fontFamily: fonts.bold,
-    fontSize: 20,
+    fontFamily: fonts.display,
+    fontSize: 22,
     color: colors.onAccent,
   },
   help: {
     gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md - 2,
-    backgroundColor: colors.accentSoft,
+    padding: spacing.lg,
   },
   helpText: {
-    color: '#C9B98F',
+    color: colors.onClay,
   },
   testPicker: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     gap: spacing.sm,
   },
   testRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing.sm,
   },
   testChip: {
     flexGrow: 1,
-    flexBasis: '22%',
-    alignItems: 'center',
-    paddingVertical: spacing.sm + spacing.xxs,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  testChipSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSoft,
+    flexBasis: "22%",
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.chip,
   },
   ringWrap: {
     width: RING_SIZE,
     height: RING_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   sonar: {
-    position: 'absolute',
+    position: "absolute",
     width: RING_SIZE,
     height: RING_SIZE,
     borderRadius: RING_SIZE / 2,
-    borderWidth: 2,
-    borderColor: colors.accent,
+    borderWidth: 3,
+    borderColor: "#F29AB2",
   },
   ringIcon: {
     width: CORE_SIZE,
     height: CORE_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: CORE_SIZE / 2,
-    backgroundColor: colors.accent,
   },
 });

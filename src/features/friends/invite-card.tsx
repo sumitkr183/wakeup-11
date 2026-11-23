@@ -2,7 +2,7 @@ import { Share, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { colors, fonts, MIN_TOUCH_TARGET, radius, spacing } from '@/constants/theme';
+import { clay, clayShadow, colors, fonts, MIN_TOUCH_TARGET, radius, spacing } from '@/constants/theme';
 import type { Tables } from '@/lib/database.types';
 
 type Team = Tables<'teams'>;
@@ -40,15 +40,17 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.md + spacing.xxs,
     paddingHorizontal: spacing.lg,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    backgroundColor: clay.yellow,
+    boxShadow: clayShadow('yellow', 'sm'),
   },
   flex: {
     flex: 1,
   },
   code: {
-    fontFamily: fonts.bold,
-    color: colors.accent,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.onClay,
     letterSpacing: 1,
   },
   share: {
@@ -56,7 +58,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: '#FFF3CF',
+    boxShadow: '3px 4px 8px rgba(200,150,30,0.25), inset 2px 2px 4px rgba(255,255,255,0.9)',
   },
 });

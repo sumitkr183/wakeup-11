@@ -7,7 +7,8 @@ import { Icon } from '@/components/ui/icon';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
 import { ErrorView, LoadingView } from '@/components/ui/status-view';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { clayShadow, colors, fonts, radius, spacing } from '@/constants/theme';
+import { RING_WINDOW_MINUTES } from '@/features/alarm/constants';
 import { useProfile } from '@/features/auth/session-provider';
 import { awakeMethodLabel, MISSIONS } from '@/features/missions/missions';
 import { useNow } from '@/hooks/use-now';
@@ -71,7 +72,7 @@ export function StatsScreen() {
             <AppText variant="title">
               {stats.woke} <AppText tone="muted">of {stats.total} alarms</AppText>
             </AppText>
-            <ProgressBar value={stats.woke} total={stats.total} color={colors.accent} height={10} />
+            <ProgressBar value={stats.woke} total={stats.total} variant="peach" height={14} />
             {stats.missed > 0 ? (
               <AppText variant="caption" tone="muted">
                 Missed {stats.missed}. A missed alarm resets your streak.
@@ -123,7 +124,7 @@ function Tile({ value, label, accent = false }: { value: string; label: string; 
 
 function HistoryRow({ item, now }: { item: WakeHistoryItem; now: Date }) {
   const ringAt = new Date(item.ring_at);
-  const stillRinging = !item.awake_at && minutesBetween(ringAt, now) < 30;
+  const stillRinging = !item.awake_at && minutesBetween(ringAt, now) < RING_WINDOW_MINUTES;
   const detail = item.awake_at
     ? [
         `Up ${Math.max(0, minutesBetween(ringAt, new Date(item.awake_at)))} min after`,
@@ -179,8 +180,9 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.sm,
-    borderRadius: 18,
+    borderRadius: 26,
     backgroundColor: colors.surface,
+    boxShadow: clayShadow('card', 'sm'),
   },
   tileValue: {
     fontFamily: fonts.display,
@@ -190,9 +192,10 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: 18,
+    padding: spacing.lg + spacing.xxs,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    boxShadow: clayShadow('card'),
   },
   methodRow: {
     flexDirection: 'row',
@@ -208,8 +211,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: 26,
     backgroundColor: colors.surface,
+    boxShadow: clayShadow('card', 'sm'),
   },
   rowText: {
     flex: 1,

@@ -1,14 +1,17 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { colors, MIN_TOUCH_TARGET, radius, spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
+import { ClaySurface, clayStyle, type ClayVariant } from './clay-surface';
 
 type Option<T extends string> = {
   value: T;
   label: string;
-  /** Text color of the selected segment. Defaults to the accent color. */
+  /** Text color of the selected segment. Defaults to the main text color. */
   activeColor?: string;
+  /** Clay colour of the selected segment. Defaults to peach. */
+  activeVariant?: ClayVariant;
 };
 
 type SegmentedControlProps<T extends string> = {
@@ -19,48 +22,45 @@ type SegmentedControlProps<T extends string> = {
 
 export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
   return (
-    <View style={styles.container} accessibilityRole="tablist">
+    <ClaySurface variant="inset" rounded={radius.lg} style={styles.container} accessibilityRole="tablist">
       {options.map((option) => {
         const selected = option.value === value;
+        const variant = option.activeVariant ?? 'peach';
         return (
           <Pressable
             key={option.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, selected && styles.selected]}>
+            style={[styles.segment, selected && clayStyle(variant, 'sm')]}>
             <AppText
               variant="label"
               tone={selected ? 'default' : 'muted'}
-              style={selected ? { color: option.activeColor ?? colors.accent } : null}>
+              style={
+                selected
+                  ? { color: option.activeColor ?? (variant === 'peach' ? colors.onAccent : colors.onClay) }
+                  : null
+              }>
               {option.label}
             </AppText>
           </Pressable>
         );
       })}
-    </View>
+    </ClaySurface>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    padding: spacing.xs,
+    padding: spacing.xs + spacing.xxs,
     gap: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   segment: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET - spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm,
-  },
-  selected: {
-    backgroundColor: colors.surfaceRaised,
-    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.35)',
+    borderRadius: radius.chip,
   },
 });

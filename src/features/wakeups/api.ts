@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { queuedCheckInIds, submitCheckIn, type CheckInResult } from '@/features/alarm/check-in-outbox';
 import { silenceWakeup, syncAlarms } from '@/features/alarm/scheduler';
 import type { AwakeMethod, MissionLevel, RpcReturns, Tables, WakeMission } from '@/lib/database.types';
 import { queryKeys } from '@/lib/query-client';
@@ -23,6 +24,11 @@ export function usePendingWakeups() {
       const { data, error } = await supabase.rpc('my_pending_wakeups');
       if (error) throw error;
       return data;
+    },
+    // Checked in offline on this phone: it's done, even if the server hasn't heard yet.
+    select: (data) => {
+      const checkedInHere = queuedCheckInIds();
+      return checkedInHere.size === 0 ? data : data.filter((wakeup) => !checkedInHere.has(wakeup.id));
     },
   });
 }
@@ -125,18 +131,18 @@ export function useRingAgain() {
   });
 }
 
+/**
+ * Checks in. Works offline: the check-in is saved on the phone and the alarm
+ * stops right away; it reaches the server when the network is back
+ * (`synced: false` until then). Fails only if the server refuses it for good.
+ */
 export function useMarkAwake() {
   const queryClient = useQueryClient();
   return useMutation({
     /** `method`: how the alarm was stopped. Wake-ups with a mission need the mission (or 'backup'). */
-    mutationFn: async ({ wakeupId, method }: { wakeupId: string; method: AwakeMethod }) => {
-      const { data, error } = await supabase.rpc('mark_awake', { p_wakeup_id: wakeupId, p_method: method });
-      if (error) throw error;
-      return new Date(data);
-    },
-    // Check-in matters most when the network is flaky first thing in the morning.
-    retry: (failureCount, error) => failureCount < 3 && !/mission_required|wakeup_not_active/.test(error.message),
-    onSuccess: async (_awakeAt, { wakeupId }) => {
+    mutationFn: ({ wakeupId, method }: { wakeupId: string; method: AwakeMethod }): Promise<CheckInResult> =>
+      submitCheckIn(wakeupId, method),
+    onSuccess: async (_result, { wakeupId }) => {
       await silenceWakeup(wakeupId);
       await queryClient.invalidateQueries({ queryKey: queryKeys.wakeups });
       void syncAlarms().catch(logSyncError);

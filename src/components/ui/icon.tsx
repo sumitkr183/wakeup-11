@@ -20,6 +20,7 @@ const ICONS = {
   check: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   clock: { ios: 'clock.fill', android: 'schedule', web: 'schedule' },
+  cloudOff: { ios: 'icloud.slash', android: 'cloud_off', web: 'cloud_off' },
   hourglass: { ios: 'hourglass', android: 'hourglass_top', web: 'hourglass_top' },
   dance: { ios: 'figure.dance', android: 'directions_run', web: 'directions_run' },
   mic: { ios: 'music.mic', android: 'mic', web: 'mic' },

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
 import { Card } from './card';
@@ -16,7 +16,7 @@ type EmptyStateProps = {
 export function EmptyState({ icon, title, message }: EmptyStateProps) {
   return (
     <Card style={styles.card}>
-      <IconCircle name={icon} size={52} color={colors.textMuted} backgroundColor={colors.surfaceRaised} />
+      <IconCircle name={icon} size={52} variant="lilac" />
       <View style={styles.text}>
         <AppText variant="heading" style={styles.center}>
           {title}

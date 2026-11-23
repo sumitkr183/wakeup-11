@@ -6,9 +6,10 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { clay, colors, fonts, radius, spacing, type ClayColor } from '@/constants/theme';
 import { requestAlarmPermission } from '@/features/alarm/notifications';
 import { syncAlarms } from '@/features/alarm/scheduler';
 import {
@@ -34,6 +35,17 @@ type Item = {
   icon: IconName;
   state: ItemState;
   onAllow: () => void;
+};
+
+/** Clay tile colour behind each switch's icon. */
+const TINTS: Partial<Record<string, ClayColor>> = {
+  notifications: 'lilac',
+  exact: 'peach',
+  fullScreen: 'sky',
+  battery: 'yellow',
+  camera: 'pink',
+  microphone: 'mint',
+  spot: 'lilac',
 };
 
 function sensorState(status: SensorPermission | undefined): ItemState {
@@ -175,22 +187,22 @@ export default function PermissionsScreen() {
             <Button title="Finish setup" onPress={closeSetup} />
           </>
         ) : (
-          <View style={styles.waiting}>
+          <ClaySurface variant="inset" rounded={radius.pill} style={styles.waiting}>
             <AppText variant="label" tone="muted">
               {alarmLeft} alarm {alarmLeft === 1 ? 'switch' : 'switches'} left to turn on
             </AppText>
-          </View>
+          </ClaySurface>
         )
       }>
       <View style={styles.progressRow}>
-        <PressableScale accessibilityRole="button" accessibilityLabel="Back" onPress={closeSetup} style={styles.back}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Back" onPress={closeSetup} style={[styles.back, clayStyle('card', 'sm')]}>
           <Icon name="chevronLeft" size={20} color={colors.text} />
         </PressableScale>
         {isSetup ? (
           <>
             <View style={styles.progress}>
-              <View style={styles.progressStep} />
-              <View style={styles.progressStep} />
+              <ClaySurface variant="peach" elevation="sm" rounded={5} style={styles.progressStep} />
+              <ClaySurface variant="peach" elevation="sm" rounded={5} style={styles.progressStep} />
             </View>
             <AppText variant="label" tone="muted">
               2 of 2
@@ -214,8 +226,8 @@ export default function PermissionsScreen() {
         accessibilityRole="button"
         disabled={allOn}
         onPress={() => void allowAll()}
-        style={styles.allowAll}>
-        <AppText variant="label" tone="accent" style={styles.allowAllText}>
+        style={[styles.allowAll, clayStyle('yellow')]}>
+        <AppText variant="label" style={styles.allowAllText}>
           {allOn ? 'All allowed · you are set' : 'Allow all in one go'}
         </AppText>
       </PressableScale>
@@ -232,11 +244,11 @@ function Group({ label, items }: { label: string; items: Item[] }) {
       <AppText variant="overline" tone="muted" style={styles.groupLabel}>
         {label}
       </AppText>
-      <View style={styles.groupCard}>
-        {items.map((item, index) => (
-          <View key={item.key} style={[styles.item, index > 0 && styles.divider]}>
-            <View style={styles.tile}>
-              <Icon name={item.icon} size={20} color={colors.accent} />
+      <ClaySurface rounded={28} style={styles.groupCard}>
+        {items.map((item) => (
+          <View key={item.key} style={styles.item}>
+            <View style={[styles.tile, { backgroundColor: clay[TINTS[item.key] ?? 'lilac'] }]}>
+              <Icon name={item.icon} size={20} color={colors.onClay} />
             </View>
             <View style={styles.itemText}>
               <AppText variant="label" style={styles.itemName}>
@@ -249,7 +261,7 @@ function Group({ label, items }: { label: string; items: Item[] }) {
             <ItemAction item={item} />
           </View>
         ))}
-      </View>
+      </ClaySurface>
     </View>
   );
 }
@@ -258,9 +270,9 @@ function ItemAction({ item }: { item: Item }) {
   if (item.state === 'on') {
     return (
       <View style={[styles.pill, styles.pillOn]} accessible accessibilityLabel={`${item.name} allowed`}>
-        <Icon name="check" size={14} color={colors.success} />
-        <AppText variant="caption" tone="success" style={styles.pillText}>
-          On
+        <Icon name="check" size={14} color={colors.onClay} />
+        <AppText variant="caption" style={styles.pillText}>
+          Allowed
         </AppText>
       </View>
     );
@@ -271,7 +283,7 @@ function ItemAction({ item }: { item: Item }) {
       accessibilityRole="button"
       accessibilityLabel={blocked ? `Open Settings to allow ${item.name}` : `Allow ${item.name}`}
       onPress={blocked ? () => void Linking.openSettings() : item.onAllow}
-      style={[styles.pill, styles.pillAllow]}>
+      style={[styles.pill, clayStyle('peach', 'sm')]}>
       <AppText variant="caption" tone="onAccent" style={styles.pillText}>
         {blocked ? 'Settings' : 'Allow'}
       </AppText>
@@ -286,69 +298,59 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   back: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: colors.surface,
+    borderRadius: 18,
   },
   progress: {
     flex: 1,
     flexDirection: 'row',
-    gap: spacing.xs + 2,
+    gap: spacing.sm,
   },
   progressStep: {
     flex: 1,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.accent,
+    height: 10,
   },
   intro: {
     gap: spacing.sm,
   },
   allowAll: {
-    height: 48,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: '#6B5420',
-    backgroundColor: colors.accentSoft,
+    borderRadius: radius.pill,
   },
   allowAllText: {
-    fontSize: 15,
+    fontSize: 16,
+    color: colors.onClay,
   },
   group: {
-    gap: spacing.xs + 2,
+    gap: spacing.sm,
   },
   groupLabel: {
-    paddingHorizontal: spacing.xxs,
+    paddingHorizontal: spacing.xs + spacing.xxs,
+    fontSize: 12,
   },
   groupCard: {
-    overflow: 'hidden',
-    borderRadius: 18,
-    backgroundColor: colors.surface,
+    gap: spacing.xs,
+    padding: spacing.sm,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md - 2,
-    paddingHorizontal: spacing.md,
-  },
-  divider: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    padding: spacing.xs + spacing.xxs,
   },
   tile: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 11,
-    backgroundColor: colors.tile,
+    borderRadius: 16,
+    boxShadow:
+      '4px 5px 10px rgba(110,92,180,0.18), inset -3px -3px 6px rgba(0,0,0,0.08), inset 3px 3px 6px rgba(255,255,255,0.8)',
   },
   itemText: {
     flex: 1,
@@ -358,33 +360,31 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   itemWhy: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 17,
   },
   pill: {
-    minWidth: 76,
-    height: 36,
+    minWidth: 80,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: 18,
+    paddingHorizontal: spacing.md + 2,
+    borderRadius: 22,
   },
   pillOn: {
-    backgroundColor: colors.successSoft,
-  },
-  pillAllow: {
-    backgroundColor: colors.accent,
+    backgroundColor: clay.mint,
+    boxShadow: 'inset 4px 4px 8px rgba(52,150,110,0.25), inset -4px -4px 8px rgba(255,255,255,0.7)',
   },
   pillText: {
     fontFamily: fonts.bold,
+    fontSize: 14,
+    color: colors.onClay,
   },
   waiting: {
-    height: 60,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 30,
-    backgroundColor: colors.surfaceRaised,
   },
 });

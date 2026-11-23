@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { ClaySurface } from '@/components/ui/clay-surface';
+import { clay, colors, fonts, spacing } from '@/constants/theme';
 import type { MissionLevel } from '@/lib/database.types';
 
 import WakeupMissions, { type PitchFrame } from '../../../modules/wakeup-missions';
@@ -26,6 +27,8 @@ const STATUS: Record<SingStatus, { text: string; tone: StatusTone }> = {
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const HISTORY = 28;
+/** Voiced bars cycle through these clay colours. */
+const BAR_COLORS = [clay.sky, clay.lilac, clay.pink, clay.mint] as const;
 
 function noteName(hz: number): string {
   const midi = Math.round(69 + 12 * Math.log2(hz / 440));
@@ -79,14 +82,21 @@ export function SingMission({ target, level, onProgress, ...shell }: Props) {
       statusTone={status.tone}>
       <SensorGate kind="microphone">
         <PitchFeed active={!state.done} onFrame={handleFrame} />
-        <View style={styles.stage}>
+        <ClaySurface rounded={40} style={styles.stage}>
           <AppText variant="overline" tone="muted">
             Hold any note
           </AppText>
-          <AppText style={[styles.note, { color: state.hz > 0 ? colors.accent : colors.textSubtle }]}>
-            {state.hz > 0 ? noteName(state.hz) : 'Aaa'}
-          </AppText>
-          <View style={styles.meter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <ClaySurface variant="sky" rounded={75} style={styles.disc}>
+            <AppText style={[styles.note, { opacity: state.hz > 0 ? 1 : 0.6 }]}>
+              {state.hz > 0 ? noteName(state.hz) : 'Aaa'}
+            </AppText>
+          </ClaySurface>
+          <ClaySurface
+            variant="inset"
+            rounded={32}
+            style={styles.meter}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants">
             {Array.from({ length: HISTORY }, (_, index) => {
               const sample = history[index - (HISTORY - history.length)];
               const height = 6 + Math.round((sample?.level ?? 0) * 70);
@@ -95,16 +105,19 @@ export function SingMission({ target, level, onProgress, ...shell }: Props) {
                   key={index}
                   style={[
                     styles.bar,
-                    { height, backgroundColor: sample?.voiced ? colors.accent : colors.surfacePressed },
+                    {
+                      height,
+                      backgroundColor: sample?.voiced ? BAR_COLORS[index % BAR_COLORS.length] : colors.surfacePressed,
+                    },
                   ]}
                 />
               );
             })}
-          </View>
-          <AppText variant="caption" tone="subtle">
+          </ClaySurface>
+          <AppText variant="caption" tone="muted">
             Mic stays on your phone. Nothing is recorded.
           </AppText>
-        </View>
+        </ClaySurface>
       </SensorGate>
     </MissionShell>
   );
@@ -137,25 +150,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.md,
-    padding: spacing.xl,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    padding: spacing.lg + spacing.xs,
+  },
+  disc: {
+    width: 150,
+    height: 150,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   note: {
-    fontSize: 72,
+    fontSize: 52,
     fontFamily: fonts.display,
-    letterSpacing: -2,
+    color: colors.onClay,
   },
   meter: {
-    height: 80,
+    alignSelf: 'stretch',
+    height: 120,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
+    paddingHorizontal: spacing.md,
+    overflow: 'hidden',
   },
   bar: {
-    width: 6,
-    borderRadius: 3,
+    width: 7,
+    borderRadius: 4,
+    boxShadow: 'inset -2px -2px 4px rgba(0,0,0,0.08), inset 2px 2px 4px rgba(255,255,255,0.7)',
   },
 });

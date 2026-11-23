@@ -7,7 +7,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
 import { InlineError, InlineLoading } from '@/components/ui/status-view';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { clayShadow, colors, fonts, insetShadow, radius, spacing } from '@/constants/theme';
 import { useProfile } from '@/features/auth/session-provider';
 import { LeaveTeamButton } from '@/features/home/shared';
 import { awakeMethodLabel, MISSIONS } from '@/features/missions/missions';
@@ -238,8 +238,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md + spacing.xxs,
-    borderRadius: 18,
+    borderRadius: 26,
     backgroundColor: colors.surface,
+    boxShadow: clayShadow('card', 'sm'),
   },
   rowText: {
     flex: 1,
@@ -259,9 +260,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md + spacing.xxs,
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.peach,
+    boxShadow: clayShadow('peach', 'sm'),
   },
   nudged: {
-    backgroundColor: colors.borderStrong,
+    backgroundColor: colors.surfaceRaised,
+    boxShadow: insetShadow,
   },
 });

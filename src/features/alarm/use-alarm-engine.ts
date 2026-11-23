@@ -10,8 +10,11 @@ import { queryKeys } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 
 import WakeupAlarm from '../../../modules/wakeup-alarm';
+import { flushCheckIns, hasQueuedCheckIns, queuedCheckInIds } from './check-in-outbox';
 import { parseNotificationData, type AlarmNotificationData } from './constants';
-import { syncAlarms } from './scheduler';
+import { silenceWakeup, syncAlarms } from './scheduler';
+
+const CHECK_IN_RETRY_MS = 30_000;
 
 /**
  * Keeps this phone's alarms in sync with the team schedule and routes alarm
@@ -33,6 +36,12 @@ export function useAlarmEngine(teamId: string): void {
     };
 
     const handle = (data: AlarmNotificationData | null) => {
+      if (data?.type === 'ring' && queuedCheckInIds().has(data.wakeupId)) {
+        // Already checked in on this phone; the server just hasn't heard yet.
+        void silenceWakeup(data.wakeupId);
+        refresh();
+        return;
+      }
       if (data?.type === 'ring') {
         const target = `/ring/${data.wakeupId}`;
         if (pathnameRef.current !== target) {
@@ -59,6 +68,15 @@ export function useAlarmEngine(teamId: string): void {
       showRingingAlarm();
       syncAlarms().catch(logSyncError);
     });
+
+    // Check-ins made offline: keep trying until they reach the server, so the
+    // team sees the right status as soon as the phone is back online.
+    const retry = setInterval(() => {
+      if (!hasQueuedCheckIns()) return;
+      void flushCheckIns().then((sent) => {
+        if (sent > 0) refresh();
+      });
+    }, CHECK_IN_RETRY_MS);
 
     const nativeRing = WakeupAlarm?.addListener('onRing', ({ wakeupId }) => handle({ type: 'ring', wakeupId }));
 
@@ -92,6 +110,7 @@ export function useAlarmEngine(teamId: string): void {
       .subscribe();
 
     return () => {
+      clearInterval(retry);
       appState.remove();
       nativeRing?.remove();
       received.remove();

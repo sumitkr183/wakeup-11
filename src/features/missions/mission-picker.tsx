@@ -1,11 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
 import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { MissionLevel, WakeMission } from '@/lib/database.types';
 
+import { MISSION_TINTS } from './mission-tints';
 import { ACTIVE_MISSIONS, MISSION_LEVELS, MISSIONS } from './missions';
 
 type Props = {
@@ -36,15 +38,15 @@ export function MissionPicker({ mission, level, onChange }: Props) {
               accessibilityState={{ selected }}
               accessibilityLabel={`${MISSIONS[option].label} mission`}
               onPress={() => onChange({ mission: option, level })}
-              style={[styles.option, selected && styles.optionSelected]}>
-              <Icon name={MISSIONS[option].icon} size={30} color={selected ? colors.accent : colors.text} />
+              style={[styles.option, clayStyle(selected ? MISSION_TINTS[option] : 'card', 'sm')]}>
+              <Icon name={MISSIONS[option].icon} size={30} color={colors.onClay} />
               <AppText variant="label">{MISSIONS[option].label}</AppText>
             </PressableScale>
           );
         })}
       </View>
 
-      <View style={styles.detail}>
+      <ClaySurface rounded={radius.lg} style={styles.detail}>
         {info ? (
           <>
             <View style={styles.detailTop}>
@@ -56,7 +58,7 @@ export function MissionPicker({ mission, level, onChange }: Props) {
             <AppText variant="caption" tone="muted">
               {info.description}
             </AppText>
-            <View style={styles.levels}>
+            <ClaySurface variant="inset" rounded={radius.chip} style={styles.levels}>
               {MISSION_LEVELS.map((option) => {
                 const selected = option.value === level;
                 return (
@@ -66,16 +68,16 @@ export function MissionPicker({ mission, level, onChange }: Props) {
                     accessibilityState={{ selected }}
                     accessibilityLabel={`${option.label}, ${info.amount(option.value)}`}
                     onPress={() => onChange({ mission, level: option.value })}
-                    style={[styles.level, selected && styles.levelSelected]}>
+                    style={[styles.level, selected && clayStyle('peach', 'sm')]}>
                     <AppText variant="label" tone={selected ? 'onAccent' : 'default'}>
                       {option.label}
                     </AppText>
                   </PressableScale>
                 );
               })}
-            </View>
+            </ClaySurface>
             {note ? (
-              <AppText variant="caption" tone="subtle">
+              <AppText variant="caption" tone="muted">
                 {note}
               </AppText>
             ) : null}
@@ -88,7 +90,7 @@ export function MissionPicker({ mission, level, onChange }: Props) {
             </AppText>
           </>
         )}
-      </View>
+      </ClaySurface>
 
       {info ? (
         <PressableScale
@@ -116,24 +118,15 @@ const styles = StyleSheet.create({
   option: {
     flexGrow: 1,
     flexBasis: '30%',
-    height: 96,
+    height: 88,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: colors.surface,
-    backgroundColor: colors.surface,
-  },
-  optionSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSoft,
+    gap: spacing.xs + spacing.xxs,
+    borderRadius: 24,
   },
   detail: {
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
   },
   detailTop: {
     flexDirection: 'row',
@@ -143,20 +136,15 @@ const styles = StyleSheet.create({
   },
   levels: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.xs + spacing.xxs,
+    padding: spacing.xs + 1,
   },
   level: {
     flex: 1,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm + 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  levelSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
+    borderRadius: 15,
   },
   plain: {
     minHeight: 44,

@@ -6,15 +6,15 @@ Built with Expo SDK 57 (Expo Router) and Supabase.
 
 ## How the alarm works
 
-1. The admin schedules a wake-up (`schedule_wakeup` RPC).
-2. Every phone syncs and **schedules local alarms** at T, T+3, T+6 and T+9 minutes (`src/features/alarm/scheduler.ts`). They ring offline too. The phone then reports "alarm set" to the server.
-   - **Android** uses a native alarm (`modules/wakeup-alarm`): `AlarmManager.setAlarmClock` starts a foreground service that loops `alarm.wav` on the alarm stream, vibrates, and opens the ring screen full-screen. It keeps ringing with the app closed until **I'm awake** (15-minute safety stop; each re-ring extends it). Alarms are restored after a reboot.
-   - **iOS** (and Expo Go) uses scheduled notifications, which play the sound once.
-3. At ring time, the member taps **I'm awake** (`mark_awake`), which cancels the remaining re-rings.
-4. A `pg_cron` job (`private.dispatch_due_rings`, every minute) sends backup pushes through the Expo Push API:
-   - from T, to phones that never confirmed an alarm;
-   - from T+12, to anyone still asleep.
-5. The admin's **Live status** screen updates through Supabase Realtime. After 10 minutes it flags who needs a phone call.
+1. The admin schedules a wake-up (`schedule_wakeup` RPC). Every team member, the admin included, gets the alarm.
+2. Every phone syncs (a silent push wakes it even when the app is killed) and **arms local alarms every 5 minutes from T to T+115** (`src/features/alarm/scheduler.ts`, `RE_RING_INTERVAL_MINUTES` / `RING_WINDOW_MINUTES`). They're on the phone, so they ring offline, in airplane mode and with the app closed. The phone then reports "alarm set" to the server.
+   - **Android** uses a native alarm (`modules/wakeup-alarm`): `AlarmManager.setAlarmClock` starts a foreground service that loops `alarm.wav` on the alarm stream, vibrates, and opens the ring screen full-screen. Each ring lasts 3 minutes; if it's missed, the next one starts at the following 5-minute mark, until the mission is done. Alarms are restored after a reboot. Notification permission isn't required for it to ring.
+   - **iOS** (and Expo Go) uses scheduled notifications, which play the sound once per ring. iOS keeps only 64 pending notifications, so the soonest 60 are armed and each sync tops them up.
+3. At ring time, the member does the mission (`mark_awake`), which cancels the remaining re-rings. **Offline check-ins work**: the check-in is saved on the phone (`src/features/alarm/check-in-outbox.ts`), the alarm stops, and it's sent with the real wake time when the network is back. Until then, sync and backup pushes won't ring that wake-up again.
+4. A `pg_cron` job (`private.dispatch_due_rings`, every minute) sends backup pushes through the Expo Push API until T+120:
+   - every 5 minutes from T, to phones that never confirmed an alarm;
+   - every 15 minutes from T+15, to anyone else still asleep (safety net if the phone dropped its alarms).
+5. **Live status** (admin and teammates; also the Friends tab) updates through Supabase Realtime: "Ringing now", "Missed 2× · next ring 6:10", or "Awake · 6:04 · danced". After 10 minutes it flags who needs a phone call (call buttons are admin-only).
 
 | | Android | iOS |
 |---|---|---|

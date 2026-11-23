@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import { RING_WINDOW_MINUTES } from '@/features/alarm/constants';
 import type { RpcReturns } from '@/lib/database.types';
 import { queryKeys } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
@@ -57,7 +58,7 @@ export type WakeStats = {
   methods: { method: string; count: number }[];
 };
 
-const STILL_RINGING_MS = 30 * 60_000;
+const STILL_RINGING_MS = RING_WINDOW_MINUTES * 60_000;
 
 export function computeWakeStats(history: readonly WakeHistoryItem[], now: Date): WakeStats {
   // Same rule as team_streaks: a wake-up still ringing doesn't count yet.

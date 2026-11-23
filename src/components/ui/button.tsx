@@ -1,8 +1,9 @@
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
-import { colors, gradients, MIN_TOUCH_TARGET, radius, shadows, spacing } from '@/constants/theme';
+import { colors, fonts, MIN_TOUCH_TARGET, radius, spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
+import { clayStyle } from './clay-surface';
 import { Icon, type IconName } from './icon';
 import { PressableScale, type PressableScaleProps } from './pressable-scale';
 
@@ -21,7 +22,14 @@ const FOREGROUND: Record<Variant, string> = {
   primary: colors.onAccent,
   secondary: colors.text,
   ghost: colors.accent,
-  danger: colors.danger,
+  danger: colors.onClay,
+};
+
+const SURFACE = {
+  primary: clayStyle('peach'),
+  secondary: clayStyle('card'),
+  danger: clayStyle('pink'),
+  ghost: null,
 };
 
 export function Button({
@@ -39,7 +47,7 @@ export function Button({
   return (
     // `rest` goes first so the button always owns its style. `<Link asChild>`
     // injects `style={{}}` into its child, which would otherwise wipe the
-    // background and leave dark text on a dark screen.
+    // background and leave the text unreadable.
     <PressableScale
       {...rest}
       accessibilityRole="button"
@@ -48,8 +56,8 @@ export function Button({
       style={[
         styles.base,
         size === 'large' && styles.large,
-        styles[variant],
-        variant === 'primary' && !isDisabled && shadows.glow,
+        SURFACE[variant],
+        variant === 'ghost' && styles.ghost,
         isDisabled && styles.disabled,
       ]}>
       {loading ? (
@@ -57,7 +65,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={size === 'large' ? 24 : 18} color={foreground} /> : null}
-          <AppText variant="heading" style={[{ color: foreground }, size === 'large' && styles.largeText]}>
+          <AppText style={[styles.text, { color: foreground }, size === 'large' && styles.largeText]}>
             {title}
           </AppText>
         </>
@@ -68,38 +76,30 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 56,
+    minHeight: 60,
     flexDirection: 'row',
     gap: spacing.sm,
     paddingHorizontal: spacing.xl,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   large: {
     minHeight: 76,
-    borderRadius: radius.pill,
+  },
+  text: {
+    fontFamily: fonts.display,
+    fontSize: 19,
   },
   largeText: {
-    fontSize: 21,
-  },
-  primary: {
-    backgroundColor: colors.accent,
-    experimental_backgroundImage: gradients.sunrise,
-  },
-  secondary: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceRaised,
+    fontSize: 22,
   },
   ghost: {
     minHeight: MIN_TOUCH_TARGET,
     backgroundColor: 'transparent',
   },
-  danger: {
-    backgroundColor: colors.dangerSoft,
-  },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.5,
+    boxShadow: 'none',
   },
 });

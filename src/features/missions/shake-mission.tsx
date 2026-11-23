@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { IconCircle } from '@/components/ui/icon-circle';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { clayShadow, colors, fonts, spacing } from '@/constants/theme';
 import type { MissionLevel } from '@/lib/database.types';
 
 import { MissionShell, type MissionShellProps } from './mission-shell';
@@ -65,7 +65,7 @@ export function ShakeMission({ target, level, onProgress, ...shell }: Props) {
       status={status.text}
       statusTone={status.tone}>
       <View style={styles.stage}>
-        <IconCircle name="shake" size={120} />
+        <IconCircle name="shake" size={120} variant="pink" />
         <AppText style={styles.count} accessibilityLabel={`${state.count} shakes`}>
           {state.count}
         </AppText>
@@ -82,10 +82,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
     padding: spacing.xl,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 40,
     backgroundColor: colors.surface,
+    boxShadow: clayShadow('card'),
   },
   count: {
     fontSize: 88,

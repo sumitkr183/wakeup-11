@@ -3,7 +3,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { clayShadow, colors, fonts, insetShadow, radius, spacing } from '@/constants/theme';
 import type { MissionLevel } from '@/lib/database.types';
 
 import { makeProblem, MAX_EXTRA_SUMS, parseAnswer, type MathProblem } from './math-problems';
@@ -94,10 +94,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.lg,
     padding: spacing.xl,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.panel,
+    borderRadius: 40,
+    backgroundColor: colors.surface,
+    boxShadow: clayShadow('card'),
   },
   problem: {
     fontFamily: fonts.display,
@@ -109,10 +108,9 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 72,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    borderRadius: radius.input,
+    backgroundColor: colors.surfaceRaised,
+    boxShadow: insetShadow,
     color: colors.text,
     fontFamily: fonts.display,
     fontSize: 36,

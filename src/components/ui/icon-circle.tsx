@@ -1,33 +1,25 @@
-import { StyleSheet, View } from 'react-native';
-
 import { colors } from '@/constants/theme';
 
+import { ClaySurface, type ClayVariant } from './clay-surface';
 import { Icon, type IconName } from './icon';
 
 type IconCircleProps = {
   name: IconName;
   size?: number;
   color?: string;
-  backgroundColor?: string;
+  /** Clay colour of the disc. */
+  variant?: ClayVariant;
 };
 
-/** An icon on a soft tinted disc, for list rows, tips and empty states. */
-export function IconCircle({
-  name,
-  size = 40,
-  color = colors.accent,
-  backgroundColor = colors.accentSoft,
-}: IconCircleProps) {
+/** An icon on a small clay disc, for list rows, tips and empty states. */
+export function IconCircle({ name, size = 40, color = colors.onClay, variant = 'peach' }: IconCircleProps) {
   return (
-    <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor }]}>
+    <ClaySurface
+      variant={variant}
+      elevation="sm"
+      rounded={size / 2}
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={name} size={Math.round(size * 0.5)} color={color} />
-    </View>
+    </ClaySurface>
   );
 }
-
-const styles = StyleSheet.create({
-  circle: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, insetShadow, radius, spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
 
@@ -37,6 +37,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   header: {
+    paddingHorizontal: spacing.xs + spacing.xxs,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -48,6 +49,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceRaised,
+    boxShadow: insetShadow,
   },
   countText: {
     fontFamily: fonts.bold,

@@ -4,7 +4,7 @@ import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { IconCircle } from '@/components/ui/icon-circle';
-import { colors, radius, spacing } from '@/constants/theme';
+import { clayShadow, colors, spacing } from '@/constants/theme';
 
 import { useSensorPermission, type SensorKind } from './permissions';
 
@@ -59,7 +59,7 @@ export function SensorGate({ kind, children }: { kind: SensorKind; children: Rea
           }}
         />
       )}
-      <AppText variant="caption" tone="subtle" style={styles.center}>
+      <AppText variant="caption" tone="muted" style={styles.center}>
         No prompt? Unlock your phone first, or swap missions.
       </AppText>
     </View>
@@ -73,10 +73,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
     padding: spacing.xl,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: 40,
     backgroundColor: colors.surface,
+    boxShadow: clayShadow('card'),
   },
   center: {
     textAlign: 'center',

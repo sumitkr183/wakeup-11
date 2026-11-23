@@ -4,6 +4,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 import { AppText } from './app-text';
+import { ClaySurface } from './clay-surface';
 import { Icon, type IconName } from './icon';
 
 export type TextFieldProps = TextInputProps & {
@@ -21,15 +22,18 @@ export function TextField({ label, hint, error, icon, style, onFocus, onBlur, ..
 
   return (
     <View style={styles.container}>
-      <AppText variant="label" tone="muted" nativeID={labelId}>
+      <AppText variant="label" tone="muted" nativeID={labelId} style={styles.label}>
         {label}
       </AppText>
-      <View style={[styles.field, isFocused && styles.fieldFocused, error ? styles.fieldError : null]}>
-        {icon ? <Icon name={icon} size={18} color={isFocused ? colors.accent : colors.textSubtle} /> : null}
+      <ClaySurface
+        variant="inset"
+        rounded={radius.input}
+        style={[styles.field, isFocused && styles.fieldFocused, error ? styles.fieldError : null]}>
+        {icon ? <Icon name={icon} size={18} color={isFocused ? colors.accent : colors.textMuted} /> : null}
         <TextInput
           accessibilityLabelledBy={labelId}
           accessibilityLabel={label}
-          placeholderTextColor={colors.textSubtle}
+          placeholderTextColor="#8A86A6"
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           style={[styles.input, style]}
@@ -43,9 +47,9 @@ export function TextField({ label, hint, error, icon, style, onFocus, onBlur, ..
           }}
           {...rest}
         />
-      </View>
+      </ClaySurface>
       {helper ? (
-        <AppText variant="caption" tone={error ? 'danger' : 'subtle'}>
+        <AppText variant="caption" tone={error ? 'danger' : 'muted'} style={styles.label}>
           {helper}
         </AppText>
       ) : null}
@@ -57,20 +61,20 @@ const styles = StyleSheet.create({
   container: {
     gap: spacing.sm,
   },
+  label: {
+    paddingHorizontal: spacing.xs + spacing.xxs,
+  },
   field: {
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg + spacing.xxs,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
   fieldFocused: {
-    borderColor: colors.accent,
-    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.peach,
   },
   fieldError: {
     borderColor: colors.danger,
@@ -79,7 +83,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignSelf: 'stretch',
     color: colors.text,
-    fontFamily: fonts.body,
+    fontFamily: fonts.medium,
     fontSize: 16,
   },
 });

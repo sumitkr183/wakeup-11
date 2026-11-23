@@ -13,7 +13,7 @@ import { PulseDot } from '@/components/ui/pulse-dot';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ErrorView, LoadingView } from '@/components/ui/status-view';
-import { colors, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 import { useProfile } from '@/features/auth/session-provider';
 import { missionSummary } from '@/features/missions/missions';
 import { useTeamMembers } from '@/features/team/api';
@@ -113,7 +113,7 @@ export default function WakeupStatusScreen() {
             value={done.length}
             total={rows.length}
             caption={`of ${rows.length}`}
-            color={isComplete ? colors.success : colors.accent}
+            color={isComplete ? colors.success : colors.peach}
             accessibilityLabel={`${done.length} of ${rows.length} ${hasStarted ? 'awake' : 'alarms set'}`}
           />
           <View style={styles.summaryText}>
@@ -123,7 +123,7 @@ export default function WakeupStatusScreen() {
               label={hasStarted ? 'awake' : 'alarms set'}
             />
             <SummaryStat
-              color={pending.length > 0 ? colors.accent : colors.textSubtle}
+              color={pending.length > 0 ? colors.peach : colors.textMuted}
               value={pending.length}
               label={hasStarted ? 'not yet' : 'not set'}
             />
@@ -140,7 +140,7 @@ export default function WakeupStatusScreen() {
           onChange={setTab}
           options={[
             { value: 'pending', label: `${hasStarted ? 'Not awake' : 'Not set'} · ${pending.length}` },
-            { value: 'done', label: `${hasStarted ? 'Awake' : 'Set'} · ${done.length}`, activeColor: colors.success },
+            { value: 'done', label: `${hasStarted ? 'Awake' : 'Set'} · ${done.length}`, activeVariant: 'mint' },
           ]}
         />
 
@@ -180,7 +180,7 @@ function SummaryStat({ color, value, label }: { color: string; value: number; la
   return (
     <View style={styles.stat}>
       <View style={[styles.statDot, { backgroundColor: color }]} />
-      <AppText variant="heading">{value}</AppText>
+      <AppText style={styles.statValue}>{value}</AppText>
       <AppText tone="muted">{label}</AppText>
     </View>
   );
@@ -251,6 +251,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xl,
     padding: spacing.xl,
+    borderRadius: 30,
   },
   summaryText: {
     flex: 1,
@@ -262,11 +263,17 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   statDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    boxShadow: 'inset -2px -2px 3px rgba(0,0,0,0.12), inset 2px 2px 3px rgba(255,255,255,0.7)',
+  },
+  statValue: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 26,
   },
   list: {
-    gap: spacing.sm,
+    gap: spacing.md - 2,
   },
 });

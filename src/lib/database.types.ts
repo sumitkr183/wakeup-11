@@ -123,7 +123,7 @@ export type Database = {
         Returns: undefined;
       };
       mark_awake: {
-        Args: { p_wakeup_id: string; p_method?: AwakeMethod };
+        Args: { p_wakeup_id: string; p_method?: AwakeMethod; p_awake_at?: string };
         Returns: string;
       };
       my_pending_wakeups: {

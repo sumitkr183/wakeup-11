@@ -39,8 +39,13 @@ class AlarmService : Service() {
     private const val EXTRA_BODY = "body"
     private const val CHANNEL_ID = "wakeup-alarm-ringing"
     private const val NOTIFICATION_ID = 0x5A11
-    /** Safety stop so a forgotten alarm can't drain the battery. Each re-ring extends it. */
-    private const val MAX_RING_MS = 15 * 60_000L
+    /**
+     * How long one ring lasts before it counts as missed. The app arms a
+     * re-ring every 5 minutes (RE_RING_INTERVAL_MINUTES in JS), which starts
+     * it again, so a missed alarm rings 3 min, pauses 2, rings again... until
+     * the mission is done. Also keeps a forgotten alarm from draining the battery.
+     */
+    private const val MAX_RING_MS = 3 * 60_000L
     /** Raise the alarm volume to at least this fraction of max while ringing; restored afterwards. */
     private const val MIN_VOLUME_FRACTION = 0.7
     /** Then louder by about a tenth of max every 30 seconds, up to max. */

@@ -5,11 +5,12 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
 import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, peachInsetShadow, radius, spacing } from '@/constants/theme';
 import { MissionPicker } from '@/features/missions/mission-picker';
 import { missionSummary } from '@/features/missions/missions';
 import { useScheduleWakeup } from '@/features/wakeups/api';
@@ -151,24 +152,28 @@ export default function ScheduleScreen() {
         </>
       }>
       <View style={styles.header}>
-        <PressableScale accessibilityRole="button" onPress={() => router.back()} style={styles.headerSide}>
-          <AppText tone="accent" style={styles.medium}>
-            Cancel
-          </AppText>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Cancel"
+          onPress={() => router.back()}
+          style={[styles.back, clayStyle('card', 'sm')]}>
+          <Icon name="chevronLeft" size={20} color={colors.text} />
         </PressableScale>
-        <AppText variant="heading" accessibilityRole="header">
+        <AppText variant="title" accessibilityRole="header">
           New alarm
         </AppText>
-        <View style={styles.headerSide} />
       </View>
 
-      <View style={styles.timeRow}>
+      <ClaySurface
+        variant={Platform.OS === 'ios' ? 'card' : 'peach'}
+        rounded={radius.xl}
+        style={styles.timeRow}>
         {Platform.OS === 'ios' ? (
           <DateTimePicker
             value={time}
             mode="time"
             display="spinner"
-            themeVariant="dark"
+            themeVariant="light"
             textColor={colors.text}
             minuteInterval={5}
             onValueChange={(_event, date) => setTime(date)}
@@ -180,7 +185,9 @@ export default function ScheduleScreen() {
               accessibilityLabel={`Time, ${formatTime(time)}`}
               accessibilityHint="Opens the time picker"
               onPress={openAndroidTimePicker}>
-              <AppText style={styles.bigTime}>{clock}</AppText>
+              <AppText tone="onAccent" style={styles.bigTime}>
+                {clock}
+              </AppText>
             </PressableScale>
             {period ? (
               <View style={styles.periods}>
@@ -192,8 +199,8 @@ export default function ScheduleScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       onPress={() => setPeriod(pm)}
-                      style={[styles.period, selected && styles.periodSelected]}>
-                      <AppText variant="label" tone={selected ? 'onAccent' : 'muted'}>
+                      style={[styles.period, selected && clayStyle('card', 'sm')]}>
+                      <AppText variant="label" tone="onAccent">
                         {pm ? 'PM' : 'AM'}
                       </AppText>
                     </PressableScale>
@@ -203,7 +210,7 @@ export default function ScheduleScreen() {
             ) : null}
           </>
         )}
-      </View>
+      </ClaySurface>
 
       <View style={styles.days}>
         {WEEK.map((day) => {
@@ -215,8 +222,8 @@ export default function ScheduleScreen() {
               accessibilityLabel={day.name}
               accessibilityState={{ checked: selected }}
               onPress={() => toggleDay(day.weekday)}
-              style={[styles.day, selected && styles.daySelected]}>
-              <AppText variant="label" tone={selected ? 'onAccent' : 'muted'}>
+              style={[styles.day, clayStyle(selected ? 'peach' : 'card', 'sm')]}>
+              <AppText variant="label" tone={selected ? 'onAccent' : 'muted'} style={styles.dayText}>
                 {day.short}
               </AppText>
             </PressableScale>
@@ -225,7 +232,7 @@ export default function ScheduleScreen() {
       </View>
 
       <View style={styles.section}>
-        <AppText variant="overline" tone="muted">
+        <AppText variant="overline" tone="muted" style={styles.overline}>
           Wake-up mission
         </AppText>
         <MissionPicker mission={mission.mission} level={mission.level} onChange={setMission} />
@@ -248,46 +255,46 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
   },
-  medium: {
-    fontFamily: fonts.medium,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.md,
   },
-  headerSide: {
-    minWidth: 64,
-    minHeight: 44,
+  back: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 18,
   },
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   bigTime: {
     fontFamily: fonts.display,
     fontSize: 72,
     lineHeight: 80,
-    color: colors.text,
     fontVariant: ['tabular-nums'],
   },
   periods: {
     gap: spacing.xs,
+    padding: spacing.xs,
+    borderRadius: radius.chip,
+    backgroundColor: colors.accentSoft,
+    boxShadow: peachInsetShadow,
   },
   period: {
-    minWidth: 48,
-    minHeight: 32,
+    minWidth: 56,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    borderRadius: 8,
-    backgroundColor: colors.surface,
-  },
-  periodSelected: {
-    backgroundColor: colors.accent,
+    borderRadius: 16,
   },
   days: {
     flexDirection: 'row',
@@ -295,17 +302,20 @@ const styles = StyleSheet.create({
   },
   day: {
     flex: 1,
-    height: 44,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    borderRadius: radius.chip,
   },
-  daySelected: {
-    backgroundColor: colors.accent,
+  dayText: {
+    fontSize: 16,
   },
   section: {
     gap: spacing.md,
+  },
+  overline: {
+    fontSize: 12,
+    paddingHorizontal: spacing.xs + spacing.xxs,
   },
   summary: {
     flexDirection: 'row',

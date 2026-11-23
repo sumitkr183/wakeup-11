@@ -3,6 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import WakeupAlarm from '../../../modules/wakeup-alarm';
+import { queuedCheckInIds } from './check-in-outbox';
 import { ALARM_TITLE, parseNotificationData } from './constants';
 import { alarmBody } from './notifications';
 import { syncAlarms } from './scheduler';
@@ -46,6 +47,12 @@ TaskManager.defineTask<Notifications.NotificationTaskPayload>(BACKGROUND_NOTIFIC
       return Notifications.BackgroundNotificationTaskResult.NewData;
     }
     if (parsed?.type === 'ring' && WakeupAlarm) {
+      // Finished the mission offline and the check-in hasn't reached the
+      // server yet: send it now instead of ringing again.
+      if (queuedCheckInIds().has(parsed.wakeupId)) {
+        await syncAlarms().catch(() => undefined);
+        return Notifications.BackgroundNotificationTaskResult.NewData;
+      }
       // The server only sends this to members who haven't checked in: ring
       // with the looping native alarm, not just a one-off notification sound.
       if (WakeupAlarm.getRingingWakeupId() !== parsed.wakeupId) {

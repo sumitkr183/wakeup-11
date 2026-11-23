@@ -12,7 +12,7 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { InlineError, InlineLoading } from '@/components/ui/status-view';
-import { colors, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 import type { Profile } from '@/features/auth/session-provider';
 import { useTeamStreaks } from '@/features/friends/api';
 import { MISSIONS, missionSummary } from '@/features/missions/missions';
@@ -89,6 +89,9 @@ function WakeupRow({ wakeup, now }: { wakeup: TeamWakeup; now: Date }) {
   const hasStarted = ringAt <= now;
   const doneCount = hasStarted ? wakeup.awake_count : wakeup.alarm_set_count;
   const isComplete = doneCount === wakeup.member_count;
+  // Pink while people are still being woken; muted text would be too faint on it.
+  const isLive = hasStarted && !isComplete;
+  const subtle = isLive ? 'default' : 'muted';
   const progress = `${doneCount} of ${wakeup.member_count} ${hasStarted ? 'awake' : 'alarms set'}`;
 
   return (
@@ -98,11 +101,13 @@ function WakeupRow({ wakeup, now }: { wakeup: TeamWakeup; now: Date }) {
       accessibilityLabel={`${formatDay(ringAt, now)}, ${formatTime(ringAt)}. ${progress}`}
       accessibilityHint="Opens live status"
       onPress={() => router.push({ pathname: '/wakeups/[id]', params: { id: wakeup.id } })}>
-      <Card highlighted={hasStarted && !isComplete} style={styles.wakeupCard}>
+      <Card variant={isLive ? 'pink' : 'card'} elevation="sm" style={styles.wakeupCard}>
         <View style={styles.wakeupTop}>
           <View style={styles.wakeupTime}>
-            <AppText variant="title">{formatTime(ringAt)}</AppText>
-            <AppText variant="caption" tone="muted">
+            <AppText variant="title" style={styles.time}>
+              {formatTime(ringAt)}
+            </AppText>
+            <AppText variant="caption" tone={subtle}>
               {formatDay(ringAt, now)}
             </AppText>
           </View>
@@ -115,20 +120,20 @@ function WakeupRow({ wakeup, now }: { wakeup: TeamWakeup; now: Date }) {
           ) : (
             <Badge label="Upcoming" icon="clock" />
           )}
-          <Icon name="chevronRight" size={16} color={colors.textSubtle} />
+          <Icon name="chevronRight" size={16} color={colors.textMuted} />
         </View>
 
         {wakeup.mission !== 'none' ? (
           <View style={styles.mission}>
-            <Icon name={MISSIONS[wakeup.mission].icon} size={16} color={colors.accent} />
-            <AppText variant="caption" tone="muted">
+            <Icon name={MISSIONS[wakeup.mission].icon} size={16} color={isLive ? colors.onClay : colors.accent} />
+            <AppText variant="caption" tone={subtle}>
               {missionSummary(wakeup.mission, wakeup.mission_level)}
             </AppText>
           </View>
         ) : null}
 
         {wakeup.message ? (
-          <AppText tone="muted" numberOfLines={1}>
+          <AppText tone={subtle} numberOfLines={1}>
             {wakeup.message}
           </AppText>
         ) : null}
@@ -137,10 +142,10 @@ function WakeupRow({ wakeup, now }: { wakeup: TeamWakeup; now: Date }) {
           <ProgressBar
             value={doneCount}
             total={wakeup.member_count}
-            color={isComplete ? colors.success : colors.accent}
-            height={6}
+            variant={isComplete ? 'mint' : isLive ? 'peach' : 'mint'}
+            height={12}
           />
-          <AppText variant="caption" tone={isComplete ? 'success' : 'muted'}>
+          <AppText variant="caption" tone={isComplete ? 'success' : subtle} style={styles.progressText}>
             {progress}
           </AppText>
         </View>
@@ -165,7 +170,17 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   wakeupCard: {
-    gap: spacing.md,
+    gap: spacing.md - 2,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg + spacing.xxs,
+  },
+  time: {
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  progressText: {
+    fontFamily: fonts.bold,
+    fontSize: 12,
   },
   wakeupTop: {
     flexDirection: 'row',
