@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -34,6 +35,7 @@ export default function PhotoSpotScreen() {
   const [quality, setQuality] = useState<SpotQuality | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const latest = useRef<number[] | null>(null);
+  const headerHeight = useHeaderHeight();
 
   if (!SpotCameraView) {
     return (
@@ -92,6 +94,7 @@ export default function PhotoSpotScreen() {
   return (
     <Screen
       edges={['bottom']}
+      keyboardOffset={headerHeight}
       footer={
         <Button
           title="Save this spot"

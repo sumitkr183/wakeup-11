@@ -17,7 +17,8 @@ import { syncAlarms } from './scheduler';
  * silent data-only twin marked `headless: true`, the only kind that wakes a
  * killed app. Only the twin is handled here, so nothing runs twice.
  *
- * Must be imported at module scope from the root layout, before any React code.
+ * Imported from the entry file (index.ts), not the root layout: a headless
+ * launch never renders a screen, so the layout would never load.
  */
 export const BACKGROUND_NOTIFICATION_TASK = 'wakeup-background-notification';
 

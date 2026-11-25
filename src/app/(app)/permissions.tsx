@@ -1,32 +1,42 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 
-import { AppText } from '@/components/ui/app-text';
-import { Button } from '@/components/ui/button';
-import { Icon, type IconName } from '@/components/ui/icon';
-import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
-import { PressableScale } from '@/components/ui/pressable-scale';
-import { Screen } from '@/components/ui/screen';
-import { clay, colors, fonts, radius, spacing, type ClayColor } from '@/constants/theme';
-import { requestAlarmPermission } from '@/features/alarm/notifications';
-import { syncAlarms } from '@/features/alarm/scheduler';
+import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
+import { ClaySurface, clayStyle } from "@/components/ui/clay-surface";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/pressable-scale";
+import { Screen } from "@/components/ui/screen";
+import {
+  clay,
+  colors,
+  fonts,
+  radius,
+  spacing,
+  type ClayColor,
+} from "@/constants/theme";
+import { requestAlarmPermission } from "@/features/alarm/notifications";
+import { syncAlarms } from "@/features/alarm/scheduler";
 import {
   alarmPermissionQueryKey,
   useAlarmPermission,
   useNativeAlarmAccess,
-} from '@/features/alarm/use-alarm-permission';
-import { registerDeviceForPush } from '@/features/devices/device-registration';
-import { TestAlarmButton } from '@/features/home/shared';
-import { useSensorPermission, type SensorPermission } from '@/features/missions/permissions';
-import { hasPhotoSpot } from '@/features/missions/photo-spot';
-import { logSyncError } from '@/features/wakeups/api';
+} from "@/features/alarm/use-alarm-permission";
+import { registerDeviceForPush } from "@/features/devices/device-registration";
+import { TestAlarmButton } from "@/features/home/shared";
+import {
+  useSensorPermission,
+  type SensorPermission,
+} from "@/features/missions/permissions";
+import { hasPhotoSpot } from "@/features/missions/photo-spot";
+import { logSyncError } from "@/features/wakeups/api";
 
-import WakeupAlarm from '../../../modules/wakeup-alarm';
-import { SpotCameraView } from '../../../modules/wakeup-missions';
+import WakeupAlarm from "../../../modules/wakeup-alarm";
+import { SpotCameraView } from "../../../modules/wakeup-missions";
 
-type ItemState = 'on' | 'off' | 'blocked';
+type ItemState = "on" | "off" | "blocked";
 
 type Item = {
   key: string;
@@ -39,23 +49,23 @@ type Item = {
 
 /** Clay tile colour behind each switch's icon. */
 const TINTS: Partial<Record<string, ClayColor>> = {
-  notifications: 'lilac',
-  exact: 'peach',
-  fullScreen: 'sky',
-  battery: 'yellow',
-  camera: 'pink',
-  microphone: 'mint',
-  spot: 'lilac',
+  notifications: "lilac",
+  exact: "peach",
+  fullScreen: "sky",
+  battery: "yellow",
+  camera: "pink",
+  microphone: "mint",
+  spot: "lilac",
 };
 
 function sensorState(status: SensorPermission | undefined): ItemState {
-  if (status === 'granted') return 'on';
-  return status === 'blocked' ? 'blocked' : 'off';
+  if (status === "granted") return "on";
+  return status === "blocked" ? "blocked" : "off";
 }
 
 function closeSetup() {
   if (router.canGoBack()) router.back();
-  else router.replace('/');
+  else router.replace("/");
 }
 
 /**
@@ -65,12 +75,12 @@ function closeSetup() {
  */
 export default function PermissionsScreen() {
   const { setup } = useLocalSearchParams<{ setup?: string }>();
-  const isSetup = setup === '1';
+  const isSetup = setup === "1";
   const queryClient = useQueryClient();
   const { data: permission } = useAlarmPermission();
   const { data: nativeAccess } = useNativeAlarmAccess();
-  const camera = useSensorPermission('camera');
-  const microphone = useSensorPermission('microphone');
+  const camera = useSensorPermission("camera");
+  const microphone = useSensorPermission("microphone");
   const [spotSaved, setSpotSaved] = useState(hasPhotoSpot);
 
   // Coming back from the photo spot screen or from Settings.
@@ -84,71 +94,81 @@ export default function PermissionsScreen() {
     mutationFn: requestAlarmPermission,
     onSuccess: (result) => {
       queryClient.setQueryData(alarmPermissionQueryKey, result);
-      if (result !== 'granted') return;
+      if (result !== "granted") return;
       syncAlarms().catch(logSyncError);
-      registerDeviceForPush().catch((error: unknown) => console.warn('[push] Registration failed', error));
+      registerDeviceForPush().catch((error: unknown) =>
+        console.warn("[push] Registration failed", error),
+      );
     },
   });
 
   const notificationsState: ItemState =
-    permission === 'granted' ? 'on' : permission === 'denied' ? 'blocked' : 'off';
+    permission === "granted"
+      ? "on"
+      : permission === "denied"
+        ? "blocked"
+        : "off";
 
   const alarmItems: Item[] = [
     {
-      key: 'notifications',
-      name: 'Notifications',
-      why: 'Backup ping and re-rings',
-      icon: 'bell',
+      key: "notifications",
+      name: "Notifications",
+      why: "Backup ping and re-rings",
+      icon: "bell",
       state: notificationsState,
       onAllow: () => request.mutate(),
     },
   ];
+  // Alarms use setAlarmClock, which stock Android never delays. This only helps
+  // on phones whose maker adds its own battery saver (Samsung, Xiaomi, etc.).
+  const optionalItems: Item[] = [];
   if (nativeAccess) {
+    optionalItems.push({
+      key: "battery",
+      name: "No battery limits",
+      why: "Helps on Samsung, Xiaomi and similar phones",
+      icon: "battery",
+      state: nativeAccess.noBatteryLimits ? "on" : "off",
+      onAllow: () => WakeupAlarm?.openBatteryOptimizationSettings(),
+    });
     alarmItems.push(
       {
-        key: 'exact',
-        name: 'Exact alarms',
-        why: 'Rings on time, even on silent',
-        icon: 'alarm',
-        state: nativeAccess.exactAlarms ? 'on' : 'off',
+        key: "exact",
+        name: "Exact alarms",
+        why: "Rings on time, even on silent",
+        icon: "alarm",
+        state: nativeAccess.exactAlarms ? "on" : "off",
         onAllow: () => WakeupAlarm?.openExactAlarmSettings(),
       },
       {
-        key: 'fullScreen',
-        name: 'Full-screen alarm',
-        why: 'Shows over the lock screen',
-        icon: 'lock',
-        state: nativeAccess.fullScreen ? 'on' : 'off',
+        key: "fullScreen",
+        name: "Full-screen alarm",
+        why: "Shows over the lock screen",
+        icon: "lock",
+        state: nativeAccess.fullScreen ? "on" : "off",
         onAllow: () => WakeupAlarm?.openFullScreenIntentSettings(),
-      },
-      {
-        key: 'battery',
-        name: 'No battery limits',
-        why: 'Stops Android delaying alarms',
-        icon: 'battery',
-        state: nativeAccess.noBatteryLimits ? 'on' : 'off',
-        onAllow: () => WakeupAlarm?.openBatteryOptimizationSettings(),
       },
     );
   }
 
-  const sensorsSupported = camera.status !== undefined && camera.status !== 'unsupported';
+  const sensorsSupported =
+    camera.status !== undefined && camera.status !== "unsupported";
   const missionItems: Item[] = [];
   if (sensorsSupported) {
     missionItems.push(
       {
-        key: 'camera',
-        name: 'Camera',
-        why: 'Dance, squats and photo missions',
-        icon: 'camera',
+        key: "camera",
+        name: "Camera",
+        why: "Dance, squats and photo missions",
+        icon: "camera",
         state: sensorState(camera.status),
         onAllow: () => void camera.request(),
       },
       {
-        key: 'microphone',
-        name: 'Microphone',
-        why: 'Sing mission',
-        icon: 'mic',
+        key: "microphone",
+        name: "Microphone",
+        why: "Sing mission",
+        icon: "mic",
         state: sensorState(microphone.status),
         onAllow: () => void microphone.request(),
       },
@@ -156,25 +176,29 @@ export default function PermissionsScreen() {
   }
   if (SpotCameraView) {
     missionItems.push({
-      key: 'spot',
-      name: 'Photo spot',
-      why: spotSaved ? 'Saved on this phone' : 'Pick a spot away from your bed',
-      icon: 'photo',
-      state: spotSaved ? 'on' : 'off',
-      onAllow: () => router.push('/photo-spot'),
+      key: "spot",
+      name: "Photo spot",
+      why: spotSaved ? "Saved on this phone" : "Pick a spot away from your bed",
+      icon: "photo",
+      state: spotSaved ? "on" : "off",
+      onAllow: () => router.push("/photo-spot"),
     });
   }
 
-  const alarmLeft = alarmItems.filter((item) => item.state !== 'on').length;
-  const allOn = alarmLeft === 0 && missionItems.every((item) => item.state === 'on');
+  const alarmLeft = alarmItems.filter((item) => item.state !== "on").length;
+  const allOn =
+    alarmLeft === 0 && missionItems.every((item) => item.state === "on");
 
   // Runtime prompts first, all in a row; then the first Android settings switch
   // still off, since that one leaves the app.
   const allowAll = async () => {
-    if (notificationsState === 'off') await request.mutateAsync().catch(() => undefined);
-    if (camera.status === 'denied') await camera.request();
-    if (microphone.status === 'denied') await microphone.request();
-    const firstSwitch = alarmItems.find((item) => item.key !== 'notifications' && item.state === 'off');
+    if (notificationsState === "off")
+      await request.mutateAsync().catch(() => undefined);
+    if (camera.status === "denied") await camera.request();
+    if (microphone.status === "denied") await microphone.request();
+    const firstSwitch = alarmItems.find(
+      (item) => item.key !== "notifications" && item.state === "off",
+    );
     firstSwitch?.onAllow();
   };
 
@@ -187,22 +211,43 @@ export default function PermissionsScreen() {
             <Button title="Finish setup" onPress={closeSetup} />
           </>
         ) : (
-          <ClaySurface variant="inset" rounded={radius.pill} style={styles.waiting}>
+          <ClaySurface
+            variant="inset"
+            rounded={radius.pill}
+            style={styles.waiting}
+          >
             <AppText variant="label" tone="muted">
-              {alarmLeft} alarm {alarmLeft === 1 ? 'switch' : 'switches'} left to turn on
+              {alarmLeft} alarm {alarmLeft === 1 ? "switch" : "switches"} left
+              to turn on
             </AppText>
           </ClaySurface>
         )
-      }>
+      }
+    >
       <View style={styles.progressRow}>
-        <PressableScale accessibilityRole="button" accessibilityLabel="Back" onPress={closeSetup} style={[styles.back, clayStyle('card', 'sm')]}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={closeSetup}
+          style={[styles.back, clayStyle("card", "sm")]}
+        >
           <Icon name="chevronLeft" size={20} color={colors.text} />
         </PressableScale>
         {isSetup ? (
           <>
             <View style={styles.progress}>
-              <ClaySurface variant="peach" elevation="sm" rounded={5} style={styles.progressStep} />
-              <ClaySurface variant="peach" elevation="sm" rounded={5} style={styles.progressStep} />
+              <ClaySurface
+                variant="peach"
+                elevation="sm"
+                rounded={5}
+                style={styles.progressStep}
+              />
+              <ClaySurface
+                variant="peach"
+                elevation="sm"
+                rounded={5}
+                style={styles.progressStep}
+              />
             </View>
             <AppText variant="label" tone="muted">
               2 of 2
@@ -216,9 +261,9 @@ export default function PermissionsScreen() {
           Make sure it actually rings
         </AppText>
         <AppText variant="caption" tone="muted">
-          {Platform.OS === 'android'
-            ? 'Android needs a few switches so alarms ring on silent and missions work.'
-            : 'Allow notifications so wake-ups ring. In Settings › Notifications › Wakeup 11, also turn on Time Sensitive so alarms break through Focus.'}
+          {Platform.OS === "android"
+            ? "Android needs a few switches so alarms ring on silent and missions work."
+            : "Allow notifications so wake-ups ring. In Settings › Notifications › Wakeup 11, also turn on Time Sensitive so alarms break through Focus."}
         </AppText>
       </View>
 
@@ -226,14 +271,20 @@ export default function PermissionsScreen() {
         accessibilityRole="button"
         disabled={allOn}
         onPress={() => void allowAll()}
-        style={[styles.allowAll, clayStyle('yellow')]}>
+        style={[styles.allowAll, clayStyle("yellow")]}
+      >
         <AppText variant="label" style={styles.allowAllText}>
-          {allOn ? 'All allowed · you are set' : 'Allow all in one go'}
+          {allOn ? "All allowed · you are set" : "Allow all in one go"}
         </AppText>
       </PressableScale>
 
       <Group label="Needed for the alarm" items={alarmItems} />
-      {missionItems.length > 0 ? <Group label="For missions · you can add later" items={missionItems} /> : null}
+      {missionItems.length > 0 ? (
+        <Group label="For missions · you can add later" items={missionItems} />
+      ) : null}
+      {optionalItems.length > 0 ? (
+        <Group label="Optional · if alarms ring late" items={optionalItems} />
+      ) : null}
     </Screen>
   );
 }
@@ -247,7 +298,12 @@ function Group({ label, items }: { label: string; items: Item[] }) {
       <ClaySurface rounded={28} style={styles.groupCard}>
         {items.map((item) => (
           <View key={item.key} style={styles.item}>
-            <View style={[styles.tile, { backgroundColor: clay[TINTS[item.key] ?? 'lilac'] }]}>
+            <View
+              style={[
+                styles.tile,
+                { backgroundColor: clay[TINTS[item.key] ?? "lilac"] },
+              ]}
+            >
               <Icon name={item.icon} size={20} color={colors.onClay} />
             </View>
             <View style={styles.itemText}>
@@ -267,9 +323,13 @@ function Group({ label, items }: { label: string; items: Item[] }) {
 }
 
 function ItemAction({ item }: { item: Item }) {
-  if (item.state === 'on') {
+  if (item.state === "on") {
     return (
-      <View style={[styles.pill, styles.pillOn]} accessible accessibilityLabel={`${item.name} allowed`}>
+      <View
+        style={[styles.pill, styles.pillOn]}
+        accessible
+        accessibilityLabel={`${item.name} allowed`}
+      >
         <Icon name="check" size={14} color={colors.onClay} />
         <AppText variant="caption" style={styles.pillText}>
           Allowed
@@ -277,15 +337,18 @@ function ItemAction({ item }: { item: Item }) {
       </View>
     );
   }
-  const blocked = item.state === 'blocked';
+  const blocked = item.state === "blocked";
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={blocked ? `Open Settings to allow ${item.name}` : `Allow ${item.name}`}
+      accessibilityLabel={
+        blocked ? `Open Settings to allow ${item.name}` : `Allow ${item.name}`
+      }
       onPress={blocked ? () => void Linking.openSettings() : item.onAllow}
-      style={[styles.pill, clayStyle('peach', 'sm')]}>
+      style={[styles.pill, clayStyle("peach", "sm")]}
+    >
       <AppText variant="caption" tone="onAccent" style={styles.pillText}>
-        {blocked ? 'Settings' : 'Allow'}
+        {blocked ? "Settings" : "Allow"}
       </AppText>
     </PressableScale>
   );
@@ -293,20 +356,20 @@ function ItemAction({ item }: { item: Item }) {
 
 const styles = StyleSheet.create({
   progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.md,
   },
   back: {
     width: 48,
     height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 18,
   },
   progress: {
     flex: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: spacing.sm,
   },
   progressStep: {
@@ -318,8 +381,8 @@ const styles = StyleSheet.create({
   },
   allowAll: {
     height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: radius.pill,
   },
   allowAllText: {
@@ -338,19 +401,19 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   item: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.md,
     padding: spacing.xs + spacing.xxs,
   },
   tile: {
     width: 44,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 16,
     boxShadow:
-      '4px 5px 10px rgba(110,92,180,0.18), inset -3px -3px 6px rgba(0,0,0,0.08), inset 3px 3px 6px rgba(255,255,255,0.8)',
+      "4px 5px 10px rgba(110,92,180,0.18), inset -3px -3px 6px rgba(0,0,0,0.08), inset 3px 3px 6px rgba(255,255,255,0.8)",
   },
   itemText: {
     flex: 1,
@@ -366,16 +429,17 @@ const styles = StyleSheet.create({
   pill: {
     minWidth: 80,
     height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: spacing.xs,
     paddingHorizontal: spacing.md + 2,
     borderRadius: 22,
   },
   pillOn: {
     backgroundColor: clay.mint,
-    boxShadow: 'inset 4px 4px 8px rgba(52,150,110,0.25), inset -4px -4px 8px rgba(255,255,255,0.7)',
+    boxShadow:
+      "inset 4px 4px 8px rgba(52,150,110,0.25), inset -4px -4px 8px rgba(255,255,255,0.7)",
   },
   pillText: {
     fontFamily: fonts.bold,
@@ -384,7 +448,7 @@ const styles = StyleSheet.create({
   },
   waiting: {
     height: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

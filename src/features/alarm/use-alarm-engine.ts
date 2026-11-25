@@ -45,6 +45,9 @@ export function useAlarmEngine(teamId: string): void {
       if (data?.type === 'ring') {
         const target = `/ring/${data.wakeupId}`;
         if (pathnameRef.current !== target) {
+          // Update now, not after the next render: an app-resume and the
+          // native onRing event often arrive together and would push twice.
+          pathnameRef.current = target;
           router.push({ pathname: '/ring/[id]', params: { id: data.wakeupId } });
         }
       } else if (data?.type === 'sync') {

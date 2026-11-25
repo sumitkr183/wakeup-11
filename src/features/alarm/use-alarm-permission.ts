@@ -22,7 +22,7 @@ export type NativeAlarmAccess = {
   exactAlarms: boolean;
   /** Full-screen alarm over the lock screen (Android 14+). Without it only a banner shows. */
   fullScreen: boolean;
-  /** Battery optimisation off for the app. Some phones delay alarms otherwise. */
+  /** Battery optimisation off for the app. Optional: only some manufacturers' battery savers delay alarms. */
   noBatteryLimits: boolean;
 };
 

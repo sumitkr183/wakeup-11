@@ -87,7 +87,10 @@ export function SingMission({ target, level, onProgress, ...shell }: Props) {
             Hold any note
           </AppText>
           <ClaySurface variant="sky" rounded={75} style={styles.disc}>
-            <AppText style={[styles.note, { opacity: state.hz > 0 ? 1 : 0.6 }]}>
+            <AppText
+              style={[styles.note, { opacity: state.hz > 0 ? 1 : 0.6 }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit>
               {state.hz > 0 ? noteName(state.hz) : 'Aaa'}
             </AppText>
           </ClaySurface>
@@ -157,6 +160,7 @@ const styles = StyleSheet.create({
     height: 150,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: spacing.md,
   },
   note: {
     fontSize: 52,

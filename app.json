@@ -51,6 +51,7 @@
         {
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#FFB26B",
+          "enableBackgroundRemoteNotifications": true,
           "sounds": [
             "./assets/sounds/alarm.wav"
           ]
@@ -66,7 +67,18 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": ["arm64-v8a", "armeabi-v7a"],
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -144,6 +144,16 @@ export default function RingScreen() {
   // During a mission the alarm goes quiet, and rings again whenever the mission stalls.
   useAlarmSound(!isDone && (!inMission || missionIdle), id);
 
+  // Stay over the lock screen until the wake-up is done, even while a mission
+  // pauses the sound. If this followed the sound, the lock screen would cover
+  // and uncover the app each time the mission paused or the alarm rang again.
+  useEffect(() => {
+    if (isDone || !WakeupAlarm) return;
+    const native = WakeupAlarm;
+    native.setRingScreenOpen?.(true);
+    return () => native.setRingScreenOpen?.(false);
+  }, [isDone]);
+
   // The phone's scheduled re-rings (every 5 min) would also start the native
   // alarm mid-mission; keep it quiet while the member is making progress.
   useEffect(() => {

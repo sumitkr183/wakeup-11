@@ -1,5 +1,6 @@
 package expo.modules.wakeupalarm
 
+import android.app.Activity
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -12,20 +13,39 @@ import android.view.WindowManager
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.lang.ref.WeakReference
 
 class WakeupAlarmModule : Module() {
   companion object {
     @Volatile
     private var instance: WakeupAlarmModule? = null
 
+    /**
+     * The JS ring screen is open for a wake-up that isn't done yet. The app
+     * stays over the lock screen while a mission pauses the sound. Otherwise
+     * the lock screen would cover the app each time the sound stops and
+     * uncover it each time it rings again, which looks like flickering.
+     */
+    @Volatile
+    private var ringScreenOpen = false
+
     /** Called by the receiver when an alarm fires while the JS app is alive. */
     fun notifyRing(wakeupId: String) {
       instance?.let {
         it.sendEvent("onRing", mapOf("wakeupId" to wakeupId))
-        it.setShowOverLockScreen(true)
+        it.updateLockScreen(ringing = true)
       }
     }
   }
+
+  // The flags last applied to a window, so unchanged flags are never set
+  // again. Setting them makes Android re-check the lock screen, which pauses
+  // and resumes the activity, which (through OnActivityEntersForeground) would
+  // set them again: a loop that flickers between the lock screen and the app.
+  // Only read and written on the UI thread.
+  private var appliedActivity: WeakReference<Activity>? = null
+  private var appliedShow = false
+  private var appliedTurnOn = false
 
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
@@ -37,7 +57,7 @@ class WakeupAlarmModule : Module() {
 
     OnCreate {
       instance = this@WakeupAlarmModule
-      setShowOverLockScreen(AlarmService.ringingWakeupId != null)
+      updateLockScreen()
     }
 
     OnDestroy {
@@ -46,7 +66,7 @@ class WakeupAlarmModule : Module() {
 
     // The full-screen intent opens the app over the lock screen while ringing.
     OnActivityEntersForeground {
-      setShowOverLockScreen(AlarmService.ringingWakeupId != null)
+      updateLockScreen()
     }
 
     Function<Boolean>("canScheduleExactAlarms") {
@@ -100,12 +120,18 @@ class WakeupAlarmModule : Module() {
 
     Function("startRinging") { wakeupId: String, title: String, body: String ->
       AlarmService.start(context, wakeupId, title, body, fromBackground = false)
-      setShowOverLockScreen(true)
+      updateLockScreen(ringing = true)
     }
 
     Function("stopRinging") {
       AlarmService.stop(context)
-      setShowOverLockScreen(false)
+      // The service clears ringingWakeupId only once it is destroyed, a moment later.
+      updateLockScreen(ringing = false)
+    }
+
+    Function("setRingScreenOpen") { open: Boolean ->
+      ringScreenOpen = open
+      updateLockScreen()
     }
 
     Function<String?>("getRingingWakeupId") {
@@ -119,17 +145,31 @@ class WakeupAlarmModule : Module() {
     context.startActivity(intent)
   }
 
-  private fun setShowOverLockScreen(show: Boolean) {
+  /**
+   * Shows the app over the lock screen while the alarm rings or the ring
+   * screen is open. Only a ringing alarm turns the screen on.
+   */
+  private fun updateLockScreen(ringing: Boolean = AlarmService.ringingWakeupId != null) {
     val activity = appContext.currentActivity ?: return
     activity.runOnUiThread {
+      val show = ringing || ringScreenOpen
+      val turnOn = ringing
+      val sameActivity = appliedActivity?.get() === activity
+      if (sameActivity && show == appliedShow && turnOn == appliedTurnOn) return@runOnUiThread
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-        activity.setShowWhenLocked(show)
-        activity.setTurnScreenOn(show)
+        if (!sameActivity || show != appliedShow) activity.setShowWhenLocked(show)
+        if (!sameActivity || turnOn != appliedTurnOn) activity.setTurnScreenOn(turnOn)
       } else {
         @Suppress("DEPRECATION")
-        val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-        if (show) activity.window.addFlags(flags) else activity.window.clearFlags(flags)
+        val showFlag = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+        @Suppress("DEPRECATION")
+        val turnOnFlag = WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        if (show) activity.window.addFlags(showFlag) else activity.window.clearFlags(showFlag)
+        if (turnOn) activity.window.addFlags(turnOnFlag) else activity.window.clearFlags(turnOnFlag)
       }
+      appliedActivity = WeakReference(activity)
+      appliedShow = show
+      appliedTurnOn = turnOn
     }
   }
 }

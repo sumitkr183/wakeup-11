@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   count: {
     fontSize: 88,
     fontFamily: fonts.display,
-    letterSpacing: -3,
+    // No negative letterSpacing: Android cuts off the right edge of the last digit.
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },

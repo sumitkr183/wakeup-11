@@ -13,7 +13,6 @@ import { useEffect, useState } from 'react';
 
 import { ErrorView } from '@/components/ui/status-view';
 import { colors } from '@/constants/theme';
-import '@/features/alarm/background-task';
 import { configureNotificationHandler } from '@/features/alarm/notifications';
 import { SessionProvider, useSession } from '@/features/auth/session-provider';
 import { queryClient } from '@/lib/query-client';

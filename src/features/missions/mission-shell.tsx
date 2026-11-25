@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
@@ -79,10 +79,10 @@ export function MissionShell({
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.root} behavior="padding">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <AppText variant="title" accessibilityRole="header" style={styles.flex}>
+            <AppText variant="title" accessibilityRole="header" style={styles.title}>
               {title}
             </AppText>
             <ClaySurface
@@ -101,7 +101,7 @@ export function MissionShell({
 
           <ClaySurface rounded={30} style={styles.progress}>
             <View style={styles.progressHeader}>
-              <AppText variant="label" tone="muted">
+              <AppText variant="label" tone="muted" style={styles.shrink}>
                 Mission progress
               </AppText>
               <AppText variant="title" style={styles.tabular}>
@@ -200,11 +200,19 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.lg,
   },
-  flex: {
-    flex: 1,
+  // Takes the row next to the status pill, but on narrow phones or with large
+  // text the pill wraps below instead of squeezing the title into a sliver.
+  title: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 160,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   header: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.md,
   },
@@ -228,10 +236,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.lg + 2,
   },
+  // "120 / 120 sec" in the big font doesn't fit beside the label on narrow
+  // phones; it wraps to its own line instead of running off the card.
   progressHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     justifyContent: 'space-between',
+    columnGap: spacing.sm,
   },
   tabular: {
     fontSize: 28,

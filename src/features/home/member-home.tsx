@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Appear } from '@/components/ui/appear';
 import { AppText } from '@/components/ui/app-text';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { IconCircle } from '@/components/ui/icon-circle';
@@ -37,7 +38,8 @@ export function MemberHome({ profile }: { profile: Profile }) {
   if (wakeups.isPending) return <LoadingView />;
   if (wakeups.isError) return <ErrorView error={wakeups.error} onRetry={() => void wakeups.refetch()} />;
 
-  const [next] = wakeups.data;
+  // The soonest alarm gets the big card; the rest are listed under it.
+  const [next, ...later] = wakeups.data;
   const teammates = Math.max(0, (members.data?.length ?? 1) - 1);
   const streak = streaks.data?.get(profile.id) ?? 0;
   const firstName = profile.display_name.split(/\s+/)[0];
@@ -72,12 +74,12 @@ export function MemberHome({ profile }: { profile: Profile }) {
         {next ? <NextAlarmCard wakeup={next} now={now} teammates={teammates} /> : <NoAlarmsCard />}
       </Appear>
 
-      {wakeups.data.length > 0 ? (
+      {later.length > 0 ? (
         <Appear index={3} style={styles.list}>
-          <AppText variant="overline" tone="muted" style={styles.overline}>
-            All alarms
+          <AppText variant="overline" tone="muted" style={styles.overline} accessibilityRole="header">
+            Later · {later.length}
           </AppText>
-          {wakeups.data.map((wakeup, index) => (
+          {later.map((wakeup, index) => (
             <AlarmRow key={wakeup.id} wakeup={wakeup} now={now} tint={ROW_TINTS[index % ROW_TINTS.length]} />
           ))}
         </Appear>
@@ -194,7 +196,7 @@ function AlarmRow({ wakeup, now, tint }: { wakeup: PendingWakeup; now: Date; tin
   const { time, period } = splitTime(ringAt);
   const mission = wakeup.mission === 'none' ? null : wakeup.mission;
   const isSet = wakeup.alarm_set_at !== null;
-  const detail = [formatDay(ringAt, now), missionSummary(wakeup.mission, wakeup.mission_level) ?? 'Button'].join(
+  const detail = [formatDay(ringAt, now), missionSummary(wakeup.mission, wakeup.mission_level) ?? 'Tap to stop'].join(
     ' · ',
   );
 
@@ -221,7 +223,11 @@ function AlarmRow({ wakeup, now, tint }: { wakeup: PendingWakeup; now: Date; tin
           {detail}
         </AppText>
       </View>
-      <Icon name={isSet ? 'check' : 'hourglass'} size={20} color={isSet ? colors.success : colors.textSubtle} />
+      <Badge
+        label={isSet ? 'Set' : 'Pending'}
+        tone={isSet ? 'success' : 'neutral'}
+        icon={isSet ? 'check' : 'hourglass'}
+      />
     </ClaySurface>
   );
 }

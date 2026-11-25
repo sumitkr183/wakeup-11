@@ -60,7 +60,7 @@ export function FriendsScreen() {
 
       <Appear index={2} style={styles.list}>
         {current ? (
-          <LiveList wakeup={current} streaks={streaks.data} phones={members.data} now={now} />
+          <LiveList wakeup={current} streaks={streaks.data} members={members.data} now={now} />
         ) : members.isPending ? (
           <InlineLoading />
         ) : members.isError ? (
@@ -92,11 +92,11 @@ export function FriendsScreen() {
 type LiveListProps = {
   wakeup: TeamWakeup;
   streaks: Map<string, number> | undefined;
-  phones: TeamMember[] | undefined;
+  members: TeamMember[] | undefined;
   now: Date;
 };
 
-function LiveList({ wakeup, streaks, phones, now }: LiveListProps) {
+function LiveList({ wakeup, streaks, members, now }: LiveListProps) {
   const profile = useProfile();
   const status = useWakeupStatus(wakeup.id);
   const ringAt = new Date(wakeup.ring_at);
@@ -112,6 +112,9 @@ function LiveList({ wakeup, streaks, phones, now }: LiveListProps) {
     if (b.awake_at) return 1;
     return a.display_name.localeCompare(b.display_name);
   });
+  // Teammates who joined after this alarm was scheduled aren't part of it, but still belong on the list.
+  const inAlarm = new Set(status.data.map((member) => member.user_id));
+  const joinedSince = (members ?? []).filter((member) => !inAlarm.has(member.id));
 
   return (
     <>
@@ -120,7 +123,7 @@ function LiveList({ wakeup, streaks, phones, now }: LiveListProps) {
       </AppText>
       {sorted.map((member) => {
         const isMe = member.user_id === profile.id;
-        const phone = phones?.find((person) => person.id === member.user_id)?.phone ?? null;
+        const phone = members?.find((person) => person.id === member.user_id)?.phone ?? null;
         return (
           <PersonRow
             key={member.user_id}
@@ -142,6 +145,14 @@ function LiveList({ wakeup, streaks, phones, now }: LiveListProps) {
           />
         );
       })}
+      {joinedSince.map((member) => (
+        <PersonRow
+          key={member.id}
+          name={member.id === profile.id ? `${member.display_name} (you)` : member.display_name}
+          detail="Joined after this alarm · on the next one"
+          trailing={<StreakText streak={streaks?.get(member.id) ?? 0} />}
+        />
+      ))}
     </>
   );
 }

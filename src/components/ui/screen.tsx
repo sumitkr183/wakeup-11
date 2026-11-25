@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
-  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -22,6 +21,8 @@ type ScreenProps = {
   /** Enables pull to refresh. */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Height of anything above the screen, e.g. a native header (`useHeaderHeight()`), so inputs clear the keyboard. */
+  keyboardOffset?: number;
 };
 
 export function Screen({
@@ -31,6 +32,7 @@ export function Screen({
   backgroundColor,
   onRefresh,
   refreshing = false,
+  keyboardOffset = 0,
 }: ScreenProps) {
   const background = { backgroundColor: backgroundColor ?? colors.background };
   // Small phones (e.g. 320 pt wide) get tighter side padding.
@@ -39,9 +41,8 @@ export function Screen({
 
   return (
     <SafeAreaView style={[styles.root, background]} edges={edges}>
-      <KeyboardAvoidingView
-        style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Android is edge-to-edge, so the window no longer resizes for the keyboard: pad on both platforms. */}
+      <KeyboardAvoidingView style={styles.root} behavior="padding" keyboardVerticalOffset={keyboardOffset}>
         <ScrollView
           contentContainerStyle={[styles.content, gutter]}
           keyboardShouldPersistTaps="handled"

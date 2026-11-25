@@ -21,6 +21,12 @@ declare class WakeupAlarmModule extends NativeModule<WakeupAlarmEvents> {
   /** Starts the looping alarm sound now (no-op restart if already ringing). */
   startRinging(wakeupId: string, title: string, body: string): void;
   stopRinging(): void;
+  /**
+   * Keeps the app over the lock screen while the ring screen is open, even
+   * while a mission pauses the sound. Optional: app binaries built before it
+   * existed don't have it, and an OTA update can still reach them.
+   */
+  setRingScreenOpen?(open: boolean): void;
   getRingingWakeupId(): string | null;
 }
 

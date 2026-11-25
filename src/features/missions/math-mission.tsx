@@ -63,7 +63,11 @@ export function MathMission({ target: baseTarget, level, onProgress, ...shell }:
         <AppText variant="overline" tone="muted">
           Solve this
         </AppText>
-        <AppText style={styles.problem} accessibilityLabel={`What is ${problem.text}?`}>
+        <AppText
+          style={styles.problem}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          accessibilityLabel={`What is ${problem.text}?`}>
           {problem.text}
         </AppText>
         <TextInput
@@ -107,7 +111,10 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   input: {
-    height: 72,
+    // minHeight, not height: with large system text the 36 pt answer plus
+    // Android's default input padding doesn't fit in 72 and gets cut off.
+    minHeight: 72,
+    paddingVertical: spacing.sm,
     borderRadius: radius.input,
     backgroundColor: colors.surfaceRaised,
     boxShadow: insetShadow,
