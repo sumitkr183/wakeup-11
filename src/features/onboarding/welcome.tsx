@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
 import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
@@ -13,31 +13,27 @@ type Slide = {
   kicker: string;
   title: string;
   text: string;
-  icon: IconName;
   chip: string;
 };
 
 const SLIDES: readonly Slide[] = [
   {
-    kicker: '1 / 3 · No snooze button',
+    kicker: '1 of 3 · No snooze',
     title: 'It rings until you move',
-    text: 'Dance, sing, shake or squat. Finish the mission and only then does it go quiet.',
-    icon: 'dance',
-    chip: 'Dance · 20 sec',
+    text: 'Your admin sets the wake-up. To stop it, you dance, sing or shake. No snooze button.',
+    chip: 'Dance 20s',
   },
   {
-    kicker: '2 / 3 · Private by design',
+    kicker: '2 of 3 · Private',
     title: 'Your phone does the checking',
-    text: 'The camera sees you dance, the mic hears you sing. Nothing is recorded or uploaded.',
-    icon: 'mic',
-    chip: 'Sing · 10 sec',
+    text: 'The camera sees you dance and the mic hears you sing. Nothing is recorded or uploaded.',
+    chip: 'Sing 10s',
   },
   {
-    kicker: '3 / 3 · Better together',
-    title: 'Wake up with your team',
-    text: 'See who is up, nudge who is not, and keep your streak going together.',
-    icon: 'people',
-    chip: '3 of 5 up',
+    kicker: '3 of 3 · Together',
+    title: 'The whole team wakes up',
+    text: 'Your admin sees who is up, and how. Nudge anyone still asleep.',
+    chip: '5 of 6 up',
   },
 ];
 
@@ -94,10 +90,10 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
       <ClaySurface rounded={40} style={styles.hero}>
         <Blob style={[styles.blobLilac, clayStyle('lilac')]}>
-          <Icon name={slide.icon} size={32} color={colors.onClay} />
+          <Icon name="dance" size={32} color={colors.onClay} />
         </Blob>
         <Blob style={[styles.blobMint, clayStyle('mint')]} delay={1100}>
-          <Icon name="check" size={30} color={colors.onClay} />
+          <Icon name="mic" size={30} color={colors.onClay} />
         </Blob>
         <Blob style={[styles.blobYellow, clayStyle('yellow', 'sm')]} delay={1100} />
         <Blob style={[styles.blobPink, clayStyle('pink', 'sm')]} />
@@ -111,7 +107,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
       </ClaySurface>
 
       <View style={styles.copy} accessibilityLiveRegion="polite">
-        <AppText variant="overline" tone="muted">
+        <AppText variant="overline" tone="muted" style={styles.kicker}>
           {slide.kicker}
         </AppText>
         <AppText variant="largeTitle" accessibilityRole="header" style={styles.title}>
@@ -248,6 +244,9 @@ const styles = StyleSheet.create({
   copy: {
     gap: spacing.md - 2,
     minHeight: 150,
+  },
+  kicker: {
+    letterSpacing: 1.4,
   },
   title: {
     fontSize: 34,

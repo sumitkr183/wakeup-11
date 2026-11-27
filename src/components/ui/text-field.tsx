@@ -13,16 +13,28 @@ export type TextFieldProps = TextInputProps & {
   error?: string | null;
   /** Shown inside the field, before the text. */
   icon?: IconName;
+  /** `default` for dark labels, e.g. inside a form card. */
+  labelTone?: 'default' | 'muted';
 };
 
-export function TextField({ label, hint, error, icon, style, onFocus, onBlur, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  icon,
+  labelTone = 'muted',
+  style,
+  onFocus,
+  onBlur,
+  ...rest
+}: TextFieldProps) {
   const labelId = useId();
   const [isFocused, setIsFocused] = useState(false);
   const helper = error ?? hint;
 
   return (
     <View style={styles.container}>
-      <AppText variant="label" tone="muted" nativeID={labelId} style={styles.label}>
+      <AppText variant="label" tone={labelTone} nativeID={labelId} style={styles.label}>
         {label}
       </AppText>
       <ClaySurface

@@ -43,23 +43,14 @@ export function HomeHeader({ greeting, title, accessory }: HomeHeaderProps) {
 }
 
 /** "🔥 5 in a row" style chip, with an icon instead of an emoji. */
-export function StreakChip({ streak }: { streak: number }) {
+export function StreakChip({ streak, label }: { streak: number; label?: string }) {
   return (
     <View style={styles.streak} accessibilityLabel={`${streak} wake-ups in a row`}>
       <Icon name="flame" size={18} color={colors.onClay} />
       <AppText variant="label" style={styles.streakText}>
-        {streak} in a row
+        {label ?? `${streak} in a row`}
       </AppText>
     </View>
-  );
-}
-
-/** Round "+" button floating above the tab bar. */
-export function FloatingAddButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.fab}>
-      <Icon name="plus" size={28} color={colors.onAccent} />
-    </PressableScale>
   );
 }
 
@@ -127,7 +118,7 @@ export function AlarmPermissionBanner() {
 }
 
 /** `link`: the small "Test ring now" text button under the alarm list. */
-export function TestAlarmButton({ variant = 'button' }: { variant?: 'button' | 'link' }) {
+export function TestAlarmButton({ variant = 'button', title }: { variant?: 'button' | 'link'; title?: string }) {
   const testAlarm = useMutation({
     mutationFn: () => scheduleTestAlarm(TEST_ALARM_DELAY_SECONDS),
     onSuccess: () =>
@@ -140,7 +131,7 @@ export function TestAlarmButton({ variant = 'button' }: { variant?: 'button' | '
 
   return (
     <Button
-      title={variant === 'link' ? 'Test ring now' : 'Test my alarm'}
+      title={title ?? (variant === 'link' ? 'Test ring now' : 'Test my alarm')}
       icon={variant === 'link' ? undefined : 'play'}
       variant={variant === 'link' ? 'ghost' : 'secondary'}
       loading={testAlarm.isPending}
@@ -177,18 +168,6 @@ const styles = StyleSheet.create({
   streakText: {
     fontSize: 15,
     color: colors.onClay,
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing.xl,
-    bottom: spacing.xl,
-    width: 64,
-    height: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 32,
-    backgroundColor: colors.peach,
-    boxShadow: clayShadow('peach'),
   },
   leave: {
     minHeight: MIN_TOUCH_TARGET,

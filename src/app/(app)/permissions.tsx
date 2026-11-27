@@ -207,7 +207,7 @@ export default function PermissionsScreen() {
       footer={
         alarmLeft === 0 ? (
           <>
-            <TestAlarmButton />
+            <TestAlarmButton title="Test my alarm first" />
             <Button title="Finish setup" onPress={closeSetup} />
           </>
         ) : (
@@ -218,7 +218,6 @@ export default function PermissionsScreen() {
           >
             <AppText variant="label" tone="muted">
               {alarmLeft} alarm {alarmLeft === 1 ? "switch" : "switches"} left
-              to turn on
             </AppText>
           </ClaySurface>
         )
@@ -257,12 +256,16 @@ export default function PermissionsScreen() {
       </View>
 
       <View style={styles.intro}>
-        <AppText variant="largeTitle" accessibilityRole="header">
+        <AppText
+          variant="largeTitle"
+          accessibilityRole="header"
+          style={styles.title}
+        >
           Make sure it actually rings
         </AppText>
-        <AppText variant="caption" tone="muted">
+        <AppText tone="muted" style={styles.subtitle}>
           {Platform.OS === "android"
-            ? "Android needs a few switches so alarms ring on silent and missions work."
+            ? "So alarms ring on silent and missions work on the lock screen."
             : "Allow notifications so wake-ups ring. In Settings › Notifications › Wakeup 11, also turn on Time Sensitive so alarms break through Focus."}
         </AppText>
       </View>
@@ -274,13 +277,13 @@ export default function PermissionsScreen() {
         style={[styles.allowAll, clayStyle("yellow")]}
       >
         <AppText variant="label" style={styles.allowAllText}>
-          {allOn ? "All allowed · you are set" : "Allow all in one go"}
+          {allOn ? "All allowed. You are set!" : "Allow all in one go"}
         </AppText>
       </PressableScale>
 
       <Group label="Needed for the alarm" items={alarmItems} />
       {missionItems.length > 0 ? (
-        <Group label="For missions · you can add later" items={missionItems} />
+        <Group label="For missions" items={missionItems} />
       ) : null}
       {optionalItems.length > 0 ? (
         <Group label="Optional · if alarms ring late" items={optionalItems} />
@@ -330,7 +333,6 @@ function ItemAction({ item }: { item: Item }) {
         accessible
         accessibilityLabel={`${item.name} allowed`}
       >
-        <Icon name="check" size={14} color={colors.onClay} />
         <AppText variant="caption" style={styles.pillText}>
           Allowed
         </AppText>
@@ -378,6 +380,15 @@ const styles = StyleSheet.create({
   },
   intro: {
     gap: spacing.sm,
+    paddingTop: spacing.xxs,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 33,
+  },
+  subtitle: {
+    fontSize: 15,
+    lineHeight: 21,
   },
   allowAll: {
     height: 52,
@@ -428,13 +439,13 @@ const styles = StyleSheet.create({
   },
   pill: {
     minWidth: 80,
-    height: 44,
+    height: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xs,
     paddingHorizontal: spacing.md + 2,
-    borderRadius: 22,
+    borderRadius: 20,
   },
   pillOn: {
     backgroundColor: clay.mint,

@@ -60,6 +60,8 @@ export type Database = {
           cancelled_at: string | null;
           mission: WakeMission;
           mission_level: MissionLevel;
+          /** `null`: the whole team. */
+          target_user_ids: string[] | null;
         };
         Insert: never;
         Update: never;
@@ -107,7 +109,14 @@ export type Database = {
         Returns: undefined;
       };
       schedule_wakeup: {
-        Args: { p_ring_at: string; p_message: string; p_mission?: WakeMission; p_mission_level?: MissionLevel };
+        Args: {
+          p_ring_at: string;
+          p_message: string;
+          p_mission?: WakeMission;
+          p_mission_level?: MissionLevel;
+          /** Omit for the whole team. */
+          p_user_ids?: string[];
+        };
         Returns: string;
       };
       cancel_wakeup: {
@@ -148,6 +157,10 @@ export type Database = {
           awake_count: number;
           mission: WakeMission;
           mission_level: MissionLevel;
+          /** The whole team (new joiners are added), not picked people. */
+          everyone: boolean;
+          /** Who it rings for, A–Z. */
+          member_names: string[];
         }[];
       };
       wakeup_status: {

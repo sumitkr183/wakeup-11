@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
+import { cancelAllAlarms } from '@/features/alarm/scheduler';
 import type { Tables } from '@/lib/database.types';
 import { queryKeys } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
@@ -45,6 +46,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     enabled: Boolean(userId),
     staleTime: Infinity,
   });
+
+  // Signed in but not on a team (left, or removed): this phone must stop
+  // ringing for the old team. Cheap and safe to repeat.
+  const isTeamless = Boolean(userId) && profileQuery.isSuccess && profileQuery.data === null;
+  useEffect(() => {
+    if (!isTeamless) return;
+    cancelAllAlarms().catch((error: unknown) => console.warn('[alarm] Could not clear alarms', error));
+  }, [isTeamless]);
 
   const value: SessionContextValue = {
     session,

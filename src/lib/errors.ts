@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string> = {
   ring_time_in_past: 'Pick a time at least a minute from now.',
   ring_time_too_far: 'Wake-ups can be scheduled up to 30 days ahead.',
   duplicate_wakeup: 'There is already a wake-up at that time.',
+  invalid_members: 'Someone you picked is no longer on the team. Pick again.',
   wakeup_not_cancellable: 'This wake-up has already started or was cancelled.',
   wakeup_not_active: 'This wake-up is not active right now.',
   not_in_team: 'Join a team first.',

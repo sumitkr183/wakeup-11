@@ -89,12 +89,20 @@ export function useWakeupStatus(wakeupId: string, { enabled = true }: { enabled?
 export function useScheduleWakeup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { ringAt: Date; message: string; mission: WakeMission; missionLevel: MissionLevel }) => {
+    mutationFn: async (input: {
+      ringAt: Date;
+      message: string;
+      mission: WakeMission;
+      missionLevel: MissionLevel;
+      /** `null` rings the whole team, including anyone who joins later. */
+      userIds: string[] | null;
+    }) => {
       const { data, error } = await supabase.rpc('schedule_wakeup', {
         p_ring_at: input.ringAt.toISOString(),
         p_message: input.message,
         p_mission: input.mission,
         p_mission_level: input.missionLevel,
+        ...(input.userIds ? { p_user_ids: input.userIds } : {}),
       });
       if (error) throw error;
       return data;
