@@ -29,7 +29,10 @@ export const queryKeys = {
   teamWakeups: ['wakeups', 'team'] as const,
   wakeup: (wakeupId: string) => ['wakeups', 'detail', wakeupId] as const,
   wakeupStatus: (wakeupId: string) => ['wakeups', 'status', wakeupId] as const,
-  // Under 'wakeups' so a check-in refreshes streaks and stats too.
+  // Under 'wakeups' so a check-in refreshes streaks too.
   teamStreaks: ['wakeups', 'streaks'] as const,
-  wakeHistory: ['wakeups', 'history'] as const,
+  cricket: ['cricket'] as const,
+  cricketMatches: (teamId: string) => ['cricket', 'matches', teamId] as const,
+  cricketMatch: (matchId: string) => ['cricket', 'match', matchId] as const,
+  cricketEvents: (matchId: string) => ['cricket', 'events', matchId] as const,
 };

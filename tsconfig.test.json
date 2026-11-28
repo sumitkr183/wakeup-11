@@ -1,0 +1,10 @@
+{
+  // Node unit tests (npm test). Kept out of the app's tsconfig so Node's
+  // globals don't leak into React Native code.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.test.ts", "expo-env.d.ts"],
+  "exclude": ["node_modules"]
+}

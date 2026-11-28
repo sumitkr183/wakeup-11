@@ -21,7 +21,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Alarms', tabBarIcon: tabIcon('alarm') }} />
       <Tabs.Screen name="friends" options={{ title: 'Friends', tabBarIcon: tabIcon('people') }} />
-      <Tabs.Screen name="stats" options={{ title: 'Stats', tabBarIcon: tabIcon('chart') }} />
+      <Tabs.Screen name="cricket" options={{ title: 'Cricket', tabBarIcon: tabIcon('cricket') }} />
     </Tabs>
   );
 }

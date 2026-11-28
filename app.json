@@ -2,7 +2,7 @@
   "expo": {
     "name": "Wakeup 11",
     "slug": "wakeup-11",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wakeup11",
@@ -43,7 +43,8 @@
         {
           "backgroundColor": "#EEE9FB",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 220
+          "imageWidth": 240,
+          "resizeMode": "contain"
         }
       ],
       [

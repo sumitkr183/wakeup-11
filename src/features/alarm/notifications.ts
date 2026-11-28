@@ -5,6 +5,7 @@ import {
   ALARM_CHANNEL_ID,
   ALARM_SOUND,
   ALARM_TITLE,
+  CRICKET_CHANNEL_ID,
   DEFAULT_ALARM_BODY,
   UPDATES_CHANNEL_ID,
 } from './constants';
@@ -55,6 +56,12 @@ export function ensureNotificationChannels(): Promise<void> {
     await Notifications.setNotificationChannelAsync(UPDATES_CHANNEL_ID, {
       name: 'Schedule updates',
       description: 'New or cancelled wake-ups.',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+    // Android drops a push whose channel doesn't exist on the device.
+    await Notifications.setNotificationChannelAsync(CRICKET_CHANNEL_ID, {
+      name: 'Cricket',
+      description: 'Captain picks, draft turns, teams, innings breaks and results.',
       importance: Notifications.AndroidImportance.HIGH,
     });
   })().catch((error: unknown) => {

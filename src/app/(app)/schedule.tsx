@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { BackButton } from '@/components/ui/back-button';
 import { Avatar } from '@/components/ui/avatar';
 import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
 import { Icon } from '@/components/ui/icon';
@@ -191,13 +192,7 @@ export default function ScheduleScreen() {
       }>
       <View style={styles.content}>
         <View style={styles.header}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Back to admin home"
-            onPress={() => router.back()}
-            style={[styles.back, CARD_CHIP]}>
-            <Icon name="chevronLeft" size={20} color={colors.text} />
-          </PressableScale>
+          <BackButton accessibilityLabel="Back to admin home" />
           <AppText variant="title" accessibilityRole="header">
             Schedule a wake-up
           </AppText>
@@ -398,13 +393,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-  },
-  back: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
   },
   whenRow: {
     flexDirection: 'row',

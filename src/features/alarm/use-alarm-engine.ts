@@ -4,6 +4,7 @@ import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
+import { openCricketNotification } from '@/features/cricket/navigation';
 import { registerDeviceForPush } from '@/features/devices/device-registration';
 import { logSyncError } from '@/features/wakeups/api';
 import { queryKeys } from '@/lib/query-client';
@@ -87,15 +88,20 @@ export function useAlarmEngine(teamId: string): void {
       handle(parseNotificationData(notification.request.content.data));
     });
 
+    // Cricket pushes open their match; everything else is alarm data.
+    const onTap = (data: unknown) => {
+      if (!openCricketNotification(data)) handle(parseNotificationData(data));
+    };
+
     const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
-      handle(parseNotificationData(response.notification.request.content.data));
+      onTap(response.notification.request.content.data);
       void Notifications.clearLastNotificationResponseAsync();
     });
 
     // A tap that launched the app from a killed state arrives before the listener exists.
     void Notifications.getLastNotificationResponseAsync().then((response) => {
       if (!response) return;
-      handle(parseNotificationData(response.notification.request.content.data));
+      onTap(response.notification.request.content.data);
       void Notifications.clearLastNotificationResponseAsync();
     });
 
