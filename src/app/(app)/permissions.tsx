@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Linking, Platform, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
+import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { ClaySurface, clayStyle } from "@/components/ui/clay-surface";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -224,14 +225,7 @@ export default function PermissionsScreen() {
       }
     >
       <View style={styles.progressRow}>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={closeSetup}
-          style={[styles.back, clayStyle("card", "sm")]}
-        >
-          <Icon name="chevronLeft" size={20} color={colors.text} />
-        </PressableScale>
+        <BackButton onPress={closeSetup} />
         {isSetup ? (
           <>
             <View style={styles.progress}>
@@ -361,13 +355,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-  },
-  back: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
   },
   progress: {
     flex: 1,

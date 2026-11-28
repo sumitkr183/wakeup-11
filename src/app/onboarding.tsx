@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { ClaySurface, clayStyle } from '@/components/ui/clay-surface';
-import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { fonts, spacing } from '@/constants/theme';
 import { markSetupNeeded } from '@/features/onboarding/setup-flag';
 import { Welcome } from '@/features/onboarding/welcome';
 import { useOnboarding } from '@/features/team/api';
@@ -102,13 +102,7 @@ function SignUp({ onBack }: { onBack: () => void }) {
       }>
       <View style={styles.content}>
         <View style={styles.progressRow}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={onBack}
-            style={[styles.back, clayStyle('card', 'sm')]}>
-            <Icon name="chevronLeft" size={20} color={colors.text} />
-          </PressableScale>
+          <BackButton onPress={onBack} />
           <View style={styles.progress}>
             <ClaySurface variant="peach" elevation="sm" rounded={5} style={styles.progressStep} />
             <ClaySurface variant="inset" rounded={5} style={styles.progressStep} />
@@ -215,13 +209,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-  },
-  back: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
   },
   progress: {
     flex: 1,

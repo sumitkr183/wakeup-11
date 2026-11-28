@@ -4,6 +4,8 @@
 /** Android channel for alarms. Channel settings can't change after creation; rename the ID to change them. */
 export const ALARM_CHANNEL_ID = 'wakeup-alarm';
 export const UPDATES_CHANNEL_ID = 'wakeup-updates';
+/** Cricket news; must match channelId in private.send_cricket_push(). */
+export const CRICKET_CHANNEL_ID = 'cricket-updates';
 
 /** Bundled by the expo-notifications config plugin (app.json). */
 export const ALARM_SOUND = 'alarm.wav';

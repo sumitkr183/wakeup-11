@@ -47,7 +47,6 @@ const ICONS = {
   squats: { ios: 'figure.strengthtraining.functional', android: 'fitness_center', web: 'fitness_center' },
   math: { ios: 'function', android: 'calculate', web: 'calculate' },
   photo: { ios: 'camera.viewfinder', android: 'center_focus_strong', web: 'center_focus_strong' },
-  chart: { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' },
   flame: { ios: 'flame.fill', android: 'local_fire_department', web: 'local_fire_department' },
   wave: { ios: 'hand.wave.fill', android: 'waving_hand', web: 'waving_hand' },
   arrowRight: { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' },
@@ -55,6 +54,8 @@ const ICONS = {
   paste: { ios: 'doc.on.clipboard', android: 'content_paste', web: 'content_paste' },
   lock: { ios: 'lock.fill', android: 'lock', web: 'lock' },
   trophy: { ios: 'trophy.fill', android: 'emoji_events', web: 'emoji_events' },
+  cricket: { ios: 'figure.cricket', android: 'sports_cricket', web: 'sports_cricket' },
+  undo: { ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' },
 } satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof ICONS;
